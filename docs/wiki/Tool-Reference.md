@@ -1,6 +1,6 @@
 # Tool reference
 
-44 tools.
+45 tools.
 
 Generated from the `[McpTool]` attributes by `docs/brand/gen_tool_reference.py`. Do not edit by hand.
 
@@ -425,6 +425,20 @@ Render the scene to an image. Returns a PNG you can look at.
 | `source` | string | 'game' for the main camera (default), 'scene' for the Scene view, or a Camera GameObject name. |
 | `width` | integer | Pixels, 64 to 2048 (default 960). |
 | `height` | integer | Pixels, 64 to 2048 (default 540). |
+
+## Performance
+
+Reads performance and graphics information, so the AI can judge what a level costs.
+
+### `get_stats`
+
+*read*
+
+Report performance and graphics information: editor frame time, Game view render stats (draw calls, batches, triangles, set-pass calls), GPU and graphics API, render pipeline and quality settings, memory, system, and optionally counts of what the open scenes contain. Use it to judge level cost.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `include_scene` | boolean | Also count renderers, lights, colliders, mesh triangles and more in the open scenes (default false, can take a moment on big scenes). |
 
 ## Execution
 

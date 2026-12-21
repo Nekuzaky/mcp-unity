@@ -15,6 +15,7 @@ GROUPS = [
     ("Components", "Tools/ComponentTools.cs", "`get_properties` and `set_properties` read and write serialized fields by property path (`m_Mass`, `m_LocalPosition.x`, `myField`), the same paths the Inspector uses."),
     ("Assets", "Tools/AssetTools.cs", "Asset paths start with `Assets/` or `Packages/`. Writes are limited to `Assets` and to embedded or local packages."),
     ("Editor", "Tools/EditorTools.cs", "State, Play Mode, the Console, menu items, selection, undo and screenshots."),
+    ("Performance", "Tools/StatsTools.cs", "Reads performance and graphics information, so the AI can judge what a level costs."),
     ("Execution", "Tools/ExecutionTools.cs", "Runs C# inside the Editor. Needs **Full access**."),
     ("Build", "Tools/BuildTools.cs", "Builds the active build target. The build blocks the Editor until it ends: start it with `build_player`, read it with `get_build_report`. Needs **Full access** to start."),
     ("Tests", "TestRunner/TestTools.cs", "Needs the Unity Test Framework package in the project. `run_tests` needs **Full access**, because tests run project code."),
@@ -85,4 +86,4 @@ if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8", newline="\n")
     print("wrote", OUT, count, "tools")
-    sys.exit(0 if count == 44 else 1)
+    sys.exit(0 if count == 45 else 1)

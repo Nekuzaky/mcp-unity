@@ -147,6 +147,7 @@ namespace McpUnity
         public static void MarkDirty(Object obj)
         {
             if (obj == null) return;
+            AiActivity.Touch(obj);
             EditorUtility.SetDirty(obj);
             if (obj is GameObject go && go.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(go.scene);
             else if (obj is Component c && c.gameObject.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(c.gameObject.scene);

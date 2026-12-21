@@ -89,6 +89,13 @@ namespace McpUnity
             }
         }
 
+        public bool StartFirstFree(int preferred, int attempts)
+        {
+            for (var i = 0; i < attempts && preferred + i <= 65535; i++)
+                if (Start(preferred + i)) return true;
+            return false;
+        }
+
         public void Stop()
         {
             lock (gate)

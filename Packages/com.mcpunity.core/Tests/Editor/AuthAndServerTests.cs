@@ -154,6 +154,27 @@ namespace McpUnity.Tests
         }
 
         [Test]
+        public void SkipsABusyPortAndUsesTheNextOne()
+        {
+            server.Stop();
+            var blocker = new TcpListener(IPAddress.Loopback, 0);
+            blocker.Start();
+            var busy = ((IPEndPoint)blocker.LocalEndpoint).Port;
+            try
+            {
+                Assert.IsFalse(server.Start(busy));
+                Assert.IsTrue(server.StartFirstFree(busy, 10), server.LastError);
+                Assert.Greater(server.Port, busy);
+                Assert.IsTrue(server.Running);
+            }
+            finally
+            {
+                server.Stop();
+                blocker.Stop();
+            }
+        }
+
+        [Test]
         public void AnswersAToolCallOverHttp()
         {
             var response = Send(Post("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"ping_tool\"}}"));

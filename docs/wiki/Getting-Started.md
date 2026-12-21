@@ -21,7 +21,7 @@ When the Editor loads the project, MCP Unity starts listening on `http://127.0.0
 - the **Connect a client** section has the commands to copy;
 - **Recent calls** lists what your AI just did, with timings and errors.
 
-Two projects open at once need two ports.
+Two projects open at once are fine: the second one takes the next free port by itself and remembers it.
 
 ## Check it from a terminal
 
@@ -30,7 +30,7 @@ curl http://127.0.0.1:8090/health
 ```
 
 ```json
-{"name":"mcp-unity","version":"0.1.0","tools":44}
+{"name":"mcp-unity","version":"0.1.0","tools":45}
 ```
 
 A full handshake, as any client would do it:

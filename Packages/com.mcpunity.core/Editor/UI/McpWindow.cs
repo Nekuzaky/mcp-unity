@@ -8,9 +8,10 @@ namespace McpUnity
 {
     public sealed partial class McpWindow : EditorWindow
     {
-        enum Tab { Dashboard, Connect, Tools, Activity }
+        enum Tab { Dashboard, Connect, Tools, Graphics, Activity }
         enum ToolFilter { All, Read, Write, Destructive, Full }
 
+        const float MaxContentWidth = 980f;
         const string DocsUrl = "https://github.com/Nekuzaky/mcp-unity/tree/main/docs/wiki";
         const string ChangelogUrl = "https://github.com/Nekuzaky/mcp-unity/blob/main/Packages/com.mcpunity.core/CHANGELOG.md";
         const string IssuesUrl = "https://github.com/Nekuzaky/mcp-unity/issues/new/choose";
@@ -49,7 +50,7 @@ namespace McpUnity
 
         void OnEnable()
         {
-            titleContent = new GUIContent("MCP Unity");
+            titleContent = new GUIContent("MCP Unity", McpIcons.Logo);
             minSize = new Vector2(520f, 560f);
             portText = McpSettings.Port.ToString();
             EditorApplication.update += Tick;
@@ -65,7 +66,7 @@ namespace McpUnity
         {
             var now = EditorApplication.timeSinceStartup;
             if (now < nextRepaint) return;
-            nextRepaint = now + 0.25;
+            nextRepaint = now + (tab == Tab.Graphics || AiActivity.Working ? 0.1 : 0.25);
             Repaint();
         }
 
@@ -80,17 +81,20 @@ namespace McpUnity
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.BeginHorizontal();
             GUILayout.Space(16);
-            GUILayout.BeginVertical();
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginVertical(GUILayout.MaxWidth(MaxContentWidth), GUILayout.ExpandWidth(true));
             GUILayout.Space(14);
             switch (tab)
             {
                 case Tab.Dashboard: DrawDashboard(); break;
                 case Tab.Connect: DrawConnect(); break;
                 case Tab.Tools: DrawTools(); break;
+                case Tab.Graphics: DrawGraphics(); break;
                 default: DrawActivity(); break;
             }
             GUILayout.Space(8);
             GUILayout.EndVertical();
+            GUILayout.FlexibleSpace();
             GUILayout.Space(16);
             GUILayout.EndHorizontal();
             GUILayout.EndScrollView();
@@ -153,6 +157,7 @@ namespace McpUnity
                 case Tab.Dashboard: return "Dashboard";
                 case Tab.Connect: return "Connect";
                 case Tab.Tools: return "Tools";
+                case Tab.Graphics: return "Graphics";
                 default: return "Activity";
             }
         }
@@ -164,6 +169,7 @@ namespace McpUnity
                 case Tab.Dashboard: return "house-door-fill";
                 case Tab.Connect: return "plug-fill";
                 case Tab.Tools: return "tools";
+                case Tab.Graphics: return "speedometer2";
                 default: return "activity";
             }
         }

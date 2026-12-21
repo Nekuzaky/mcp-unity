@@ -16,9 +16,13 @@ Yes. Tools run on the main thread and edit the running scene. Those changes vani
 
 Unity throttles an Editor that does not have focus. Set **Edit → Preferences → General → Interaction Mode** to *No Throttling* if you work with the AI in another window.
 
-## "Cannot listen on 127.0.0.1:8090"
+## Two Unity projects are open at once
 
-Another program (or another Unity project) uses the port. Change the port in **Tools → MCP Unity → Server**, press Stop then Start, and update the client.
+The second one finds port 8090 taken, listens on the next free port instead (8091, 8092…) and remembers it. A line in the Console says which, and **Connect** shows the matching URL. Each project then keeps its own port, so add one MCP server per project in your client, for example `unity-shooter` and `unity-menus`.
+
+## "No free port" warning
+
+Twenty ports in a row are in use. Pick another range in **Tools → MCP Unity → Server**, press Apply, then Start.
 
 ## Can two projects share a port?
 

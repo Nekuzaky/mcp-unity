@@ -4,7 +4,8 @@ MCP Unity runs a [Model Context Protocol](https://modelcontextprotocol.io) serve
 
 - [Getting started](Getting-Started.md): install, check that it runs, first prompts.
 - [Clients](Clients.md): Claude Code, Claude Desktop, Cursor, VS Code and ChatGPT.
-- [Tool reference](Tool-Reference.md): the 44 tools, their arguments and the access level each one needs.
+- [Tool reference](Tool-Reference.md): the 45 tools, their arguments and the access level each one needs.
 - [Security](Security.md): access levels, the audit log, what is protected and what is not.
 - [Extending](Extending.md): expose your own methods as tools.
+- [Watching the AI](Watching-the-AI.md): the Scene view highlight, the status overlay and the Graphics tab.
 - [FAQ](FAQ.md): recompiles, Play Mode, focus, ports and common errors.

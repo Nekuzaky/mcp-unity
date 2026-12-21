@@ -45,7 +45,7 @@ namespace McpUnity.Tests
         {
             var all = ToolRegistry.Discover().All.ToList();
             var tools = all.Where(t => t.Handler.Method.DeclaringType.Assembly.GetName().Name.StartsWith("McpUnity.Editor")).ToList();
-            Assert.AreEqual(44, tools.Count);
+            Assert.AreEqual(45, tools.Count);
             Assert.AreEqual(tools.Count, tools.Select(t => t.Name).Distinct().Count());
             Assert.IsTrue(tools.All(t => !string.IsNullOrWhiteSpace(t.Description)));
             Assert.IsTrue(tools.All(t => t.Name == t.Name.ToLowerInvariant()));
@@ -244,6 +244,15 @@ namespace McpUnity.Tests
         }
 
         [Test]
+        public void ExecuteCSharpCanUseTypesFromTheProjectAndThePackage()
+        {
+            var result = Run("execute_csharp", "{\"code\":\"return McpUnity.McpInfo.Version + ' ' + typeof(McpUnity.ToolRegistry).Name;\"}");
+            Assert.AreEqual(false, result["isError"], Text(result));
+            var data = (Dictionary<string, object>)Json.Parse(Text(result));
+            Assert.AreEqual(McpInfo.Version + " ToolRegistry", data["result"]);
+        }
+
+        [Test]
         public void ExecuteCSharpReportsExceptions()
         {
             var result = Run("execute_csharp", "{\"code\":\"throw new InvalidOperationException(\\\"boom\\\");\"}");
@@ -292,6 +301,65 @@ namespace McpUnity.Tests
             Assert.AreEqual("audit_probe", last["tool"]);
             Assert.AreEqual("Full", last["access"]);
             Assert.AreEqual(true, last["ok"]);
+        }
+
+        [Test]
+        public void GetStatsReportsGraphicsAndPerformance()
+        {
+            var stats = Data(Run("get_stats"));
+            foreach (var key in new[] { "frame", "render_stats", "gpu", "pipeline", "memory", "system" })
+                Assert.IsTrue(stats.ContainsKey(key), key);
+            var gpu = (Dictionary<string, object>)stats["gpu"];
+            Assert.IsTrue(gpu.ContainsKey("api"));
+            Assert.IsFalse(stats.ContainsKey("scene"));
+        }
+
+        [Test]
+        public void GetStatsCanCountTheScene()
+        {
+            Run("create_gameobject", "{\"name\":\"Cube1\",\"primitive\":\"Cube\"}");
+            Run("create_gameobject", "{\"name\":\"Lamp\",\"components\":[\"Light\"]}");
+            var scene = (Dictionary<string, object>)Data(Run("get_stats", "{\"include_scene\":true}"))["scene"];
+            Assert.AreEqual(2d, scene["game_objects"]);
+            Assert.AreEqual(1d, scene["renderers"]);
+            Assert.AreEqual(12d, scene["mesh_triangles"]);
+            Assert.AreEqual(1d, ((Dictionary<string, object>)scene["lights"]).Count);
+        }
+
+        [Test]
+        public void ToolsThatChangeObjectsMarkThemForTheSceneView()
+        {
+            AiActivity.Enabled = true;
+            AiActivity.Prune();
+            Run("create_gameobject", "{\"name\":\"Marked\"}");
+            var mark = AiActivity.Marks.FirstOrDefault(m => m.Target != null && m.Target.name == "Marked");
+            Assert.IsNotNull(mark);
+            Assert.AreEqual("create_gameobject", mark.Tool);
+        }
+
+        [Test]
+        public void MarksAreIgnoredWhenTheFeatureIsOffOrOutsideACall()
+        {
+            var go = new GameObject("Outside");
+            AiActivity.Enabled = true;
+            AiActivity.Touch(go);
+            Assert.IsFalse(AiActivity.Marks.Any(m => m.Target == go));
+
+            AiActivity.Enabled = false;
+            Run("create_gameobject", "{\"name\":\"Quiet\"}");
+            Assert.IsFalse(AiActivity.Marks.Any(m => m.Target != null && m.Target.name == "Quiet"));
+            AiActivity.Enabled = true;
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void ActivityStateFollowsTheCall()
+        {
+            Run("get_editor_state");
+            Assert.IsTrue(AiActivity.HasHistory);
+            Assert.AreEqual("get_editor_state", AiActivity.Tool);
+            Assert.IsFalse(AiActivity.Busy);
+            Assert.IsTrue(AiActivity.Working);
         }
     }
 }

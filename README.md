@@ -33,12 +33,15 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 **MCP Unity runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor.** Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can then read and edit your scenes, GameObjects, components, assets and scripts, read the Console, enter Play Mode and look at the result through screenshots. It is a normal Unity package: add it, press nothing, connect.
 
 - **No Node, no Python, no bridge process.** The server is C# in the Editor and speaks MCP over local HTTP. Claude Code connects to it directly.
-- **44 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo and screenshots, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
+- **45 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo, screenshots and performance stats, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
 - **Every change is an undo step.** A tool call that edits the project is one `Ctrl+Z`, and scenes are marked dirty so you decide when to save.
+- **See the AI work.** Whatever the AI creates or changes lights up in the Scene view with a frame and the tool's name, a small overlay shows the server, the access level and what the AI is doing, and an option makes the Scene camera follow it. Handy to watch level design happen. All of it is optional.
+- **Graphics and performance at a glance.** A Graphics tab shows frame time, draw calls, triangles, GPU and API, render pipeline, quality, memory and system, and `get_stats` gives the same to the AI so it can judge what a level costs.
 - **Permissions you control.** Three access levels, *Read-only*, *Standard* and *Full access*: the tools that run code, build, run tests or change packages only work at Full access, behind a confirmation. Every call, allowed or refused, is written to an audit log. It listens on `127.0.0.1` only, refuses browser origins, and requires a token for anything that does not come from your machine. See [Security](docs/wiki/Security.md).
 - **Survives recompiles.** The server stops before a script reload and comes back on the same port.
 - **Extensible in ten lines.** Add `[McpTool]` to a static method in your own project and your AI can call it. See [Extending](docs/wiki/Extending.md).
-- **Tested in the Editor.** 75 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
+- **Several projects at once.** A second Unity project takes the next free port by itself.
+- **Tested in the Editor.** 83 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
 
 ## Install
 
@@ -75,6 +78,7 @@ Then ask for something: *"List the scene hierarchy"*, *"Make the enemy prefab sl
 | **Components** | `add_component` `remove_component` `list_components` `get_properties` `set_properties` |
 | **Assets** | `find_assets` `read_text_asset` `write_text_asset` `create_folder` `move_asset` `delete_asset` `refresh_assets` `create_material` `instantiate_prefab` `create_prefab` |
 | **Editor** | `get_editor_state` `play_mode` `get_console_logs` `clear_console` `execute_menu_item` `get_selection` `set_selection` `undo` `screenshot` |
+| **Performance** | `get_stats` |
 | **Full access** | `execute_csharp` `build_player` `get_build_report` `run_tests` `get_test_results` `list_packages` `add_package` `remove_package` |
 
 `get_properties` and `set_properties` work on any serialized field of any component, ScriptableObject or material, so the AI can configure scripts you wrote yesterday without a dedicated tool.

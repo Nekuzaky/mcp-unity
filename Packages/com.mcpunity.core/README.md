@@ -6,7 +6,7 @@
 
 <p align="center">
   Let Claude Code, ChatGPT and any MCP client drive the Unity Editor.<br>
-  Local MCP server in pure C# · 44 tools · scenes, components, assets, scripts, Console, Play Mode, screenshots, C# execution, builds, tests, packages · undo for every change · access levels and audit log · token for tunnels
+  Local MCP server in pure C# · 45 tools · scenes, components, assets, scripts, Console, Play Mode, screenshots, C# execution, builds, tests, packages · undo for every change · access levels and audit log · token for tunnels
 </p>
 
 <p align="center">
@@ -27,6 +27,8 @@
 | **Permissions you control** | Three access levels: Read-only, Standard and Full access. Code execution, builds, tests and package changes only exist at Full access. Every call, allowed or refused, goes to an audit log. Every change is an undo step. |
 | **Sees what it did** | `screenshot` returns the Game or Scene view as an image, and `get_console_logs` returns the errors it just caused. |
 | **Survives recompiles** | The server stops before a script reload and returns on the same port. Clients retry. |
+| **See the AI work** | What the AI creates or changes lights up in the Scene view with the tool's name, an overlay shows what it is doing, and the Scene camera can follow it. Optional. |
+| **Graphics at a glance** | A Graphics tab and the `get_stats` tool: frame time, draw calls, triangles, GPU and API, pipeline, quality, memory. |
 | **Yours to extend** | `[McpTool]` on a static method exposes it to the AI. |
 
 ## Installation
@@ -65,6 +67,7 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 | **Components** | `add_component` `remove_component` `list_components` `get_properties` `set_properties` |
 | **Assets** | `find_assets` `read_text_asset` `write_text_asset` `create_folder` `move_asset` `delete_asset` `refresh_assets` `create_material` `instantiate_prefab` `create_prefab` |
 | **Editor** | `get_editor_state` `play_mode` `get_console_logs` `clear_console` `execute_menu_item` `get_selection` `set_selection` `undo` `screenshot` |
+| **Performance** | `get_stats` |
 | **Full access** | `execute_csharp` `build_player` `get_build_report` `run_tests` `get_test_results` `list_packages` `add_package` `remove_package` |
 
 Objects are addressed by hierarchy path (`Enemies/Goblin`) or by the `id` the tools return, assets by project path (`Assets/Prefabs/Goblin.prefab`). Each tool, its arguments and its safety flags are in the [tool reference](../../docs/wiki/Tool-Reference.md).

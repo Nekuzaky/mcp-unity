@@ -10,6 +10,7 @@ using UnityEditor;
 using UnityEngine;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
+using UnityEngine.Assemblies;
 #endif
 
 namespace McpUnity
@@ -43,7 +44,7 @@ namespace McpUnity
                 File.WriteAllText(response, ResponseFile(source, output), new UTF8Encoding(false));
                 Compile(response);
 
-                var assembly = Assembly.Load(File.ReadAllBytes(output));
+                var assembly = LoadCompiled(output);
                 var method = assembly.GetType(HostType).GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
                 var logsBefore = ConsoleBuffer.Snapshot().Count;
                 var watch = Stopwatch.StartNew();
@@ -108,12 +109,40 @@ namespace McpUnity
             sb.AppendLine("-debug-");
             sb.AppendLine("-nowarn:CS0162,CS0168,CS0219,CS8321,CS1701,CS1702");
             sb.AppendLine("-out:\"" + output + "\"");
-            foreach (var path in AppDomain.CurrentDomain.GetAssemblies()
-                         .Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location) && File.Exists(a.Location))
-                         .Select(a => a.Location).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var path in ReferencePaths())
                 sb.AppendLine("-r:\"" + path + "\"");
             sb.AppendLine("\"" + source + "\"");
             return sb.ToString();
+        }
+
+        static Assembly LoadCompiled(string dll)
+        {
+            var bytes = File.ReadAllBytes(dll);
+#if UNITY_6000_7_OR_NEWER
+            return CurrentAssemblies.LoadFromBytes(bytes);
+#else
+            return Assembly.Load(bytes);
+#endif
+        }
+
+        static List<string> ReferencePaths()
+        {
+            var paths = new List<string>();
+#if UNITY_6000_7_OR_NEWER
+            foreach (var assembly in CurrentAssemblies.GetLoadedAssemblies())
+            {
+                if (assembly.IsDynamic) continue;
+                var path = assembly.GetLoadedAssemblyPath();
+                if (!string.IsNullOrEmpty(path) && File.Exists(path)) paths.Add(path);
+            }
+#else
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (assembly.IsDynamic || string.IsNullOrEmpty(assembly.Location) || !File.Exists(assembly.Location)) continue;
+                paths.Add(assembly.Location);
+            }
+#endif
+            return paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         static void Compile(string response)

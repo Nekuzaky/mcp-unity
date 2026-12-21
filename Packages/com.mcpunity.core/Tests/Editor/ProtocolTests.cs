@@ -52,6 +52,15 @@ namespace McpUnity.Tests
         }
 
         [Test]
+        public void InitializeReportsTheClient()
+        {
+            string seen = null;
+            dispatcher.OnClient = name => seen = name;
+            Call("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"clientInfo\":{\"name\":\"claude-code\",\"version\":\"2.1\"}}}");
+            Assert.AreEqual("claude-code 2.1", seen);
+        }
+
+        [Test]
         public void NotificationsGetNoReply()
         {
             Assert.IsNull(dispatcher.Handle("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"));

@@ -59,6 +59,26 @@ namespace McpUnity
             set => EditorPrefs.SetBool(Key("autostart"), value);
         }
 
+        public static bool ShowAiActivity
+        {
+            get => EditorPrefs.GetBool(Key("aiscene"), true);
+            set
+            {
+                EditorPrefs.SetBool(Key("aiscene"), value);
+                AiActivity.Enabled = value;
+            }
+        }
+
+        public static bool FollowAi
+        {
+            get => EditorPrefs.GetBool(Key("aifollow"), false);
+            set
+            {
+                EditorPrefs.SetBool(Key("aifollow"), value);
+                AiActivity.Follow = value;
+            }
+        }
+
         public static AccessLevel Access
         {
             get => (AccessLevel)cachedAccess;

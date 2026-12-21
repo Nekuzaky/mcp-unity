@@ -54,6 +54,7 @@ namespace McpUnity
             if (type == null || !type.Assembly.GetName().Name.StartsWith("McpUnity.Editor", StringComparison.Ordinal)) return "Project";
             switch (type.Name)
             {
+                case "StatsTools": return "Performance";
                 case "ExecutionTools": return "Execution";
                 case "BuildTools": return "Build";
                 case "TestTools": return "Tests";

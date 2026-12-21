@@ -327,13 +327,9 @@ namespace McpUnity
 
         void DrawLogo(Rect rect)
         {
-            GUI.Box(rect, GUIContent.none, styleLogo);
-            var cy = rect.center.y;
-            EditorGUI.DrawRect(new Rect(rect.x + rect.width * 0.30f, cy - 2.5f, rect.width * 0.36f, 5f), Accent);
-            var dot = rect.height * 0.2f;
-            GUI.DrawTexture(new Rect(rect.x + rect.width * 0.30f - dot * 0.5f, cy - dot * 0.5f, dot, dot), Rounded(Color.white, Color.white, 6));
-            var ring = rect.height * 0.26f;
-            GUI.DrawTexture(new Rect(rect.x + rect.width * 0.70f - ring * 0.5f, cy - ring * 0.5f, ring, ring), Rounded(Color.clear, Color.white, 8, 2.2f));
+            if (Event.current.type != EventType.Repaint) return;
+            var logo = McpIcons.Logo;
+            if (logo != null) GUI.DrawTexture(rect, logo, ScaleMode.ScaleToFit, true);
         }
 
         bool Switch(bool value, string icon, string title, string hint)

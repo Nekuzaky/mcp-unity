@@ -22,7 +22,8 @@ ICONS = [
     "display", "cursor-fill", "code-square", "chat-dots-fill", "file-earmark-code", "chevron-right", "chevron-down", "film",
     "puzzle-fill", "box-seam-fill", "wrench-adjustable", "stars", "check-circle-fill", "shield-lock-fill", "cpu", "emoji-neutral",
     "eye", "dash-circle", "pause-fill", "info-circle-fill", "unlock-fill", "terminal-fill", "hammer", "journal-text",
-    "boxes", "check2-circle", "box-arrow-up-right",
+    "boxes", "check2-circle", "box-arrow-up-right", "speedometer2", "memory", "gpu-card", "bounding-box",
+    "layers-fill", "hdd-fill", "camera-video-fill", "palette-fill", "crosshair",
 ]
 
 META = """fileFormatVersion: 2

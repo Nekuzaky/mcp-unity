@@ -77,6 +77,8 @@ namespace McpUnity
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
+            DrawLiveCard();
+
             BeginCard();
             IconLabel("bar-chart-fill", "Activity, last 2 minutes", styleH2, AccentLight);
             GUILayout.Space(8);
@@ -93,6 +95,8 @@ namespace McpUnity
             GUILayout.Space(4);
             GUILayout.BeginHorizontal();
             IconLabel("ethernet", "Port", styleH2, AccentLight, 16f, 90f);
+            if (GUI.GetNameOfFocusedControl() != "mcp-port") portText = McpSettings.Port.ToString();
+            GUI.SetNextControlName("mcp-port");
             portText = GUILayout.TextField(portText, 5, styleField, GUILayout.Width(80), GUILayout.Height(26));
             GUILayout.Space(8);
             var valid = int.TryParse(portText, out var port) && port >= 1024 && port <= 65535;
@@ -417,11 +421,12 @@ namespace McpUnity
             if (group.Contains("Components")) return 1;
             if (group.Contains("Assets")) return 2;
             if (group.Contains("Editor")) return 3;
-            if (group.Contains("Execution")) return 4;
-            if (group.Contains("Build")) return 5;
-            if (group.Contains("Tests")) return 6;
-            if (group.Contains("Packages")) return 7;
-            return 8;
+            if (group.Contains("Performance")) return 4;
+            if (group.Contains("Execution")) return 5;
+            if (group.Contains("Build")) return 6;
+            if (group.Contains("Tests")) return 7;
+            if (group.Contains("Packages")) return 8;
+            return 9;
         }
 
         static string GroupIcon(string group)
@@ -432,6 +437,7 @@ namespace McpUnity
                 case "Components": return "puzzle-fill";
                 case "Assets": return "box-seam-fill";
                 case "Editor": return "wrench-adjustable";
+                case "Performance": return "speedometer2";
                 case "Execution": return "terminal-fill";
                 case "Build": return "hammer";
                 case "Tests": return "check2-circle";

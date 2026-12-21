@@ -33,11 +33,15 @@ namespace McpUnity
             McpPaths.Initialize();
             McpAudit.Initialize();
             McpSettings.Load();
+            AiActivity.Enabled = McpSettings.ShowAiActivity;
+            AiActivity.Follow = McpSettings.FollowAi;
+            GraphicsStats.Hook();
             ConsoleBuffer.Attach();
             var dispatcher = new McpDispatcher(McpServer.EnsureRegistry(), EditorMainThread.Instance)
             {
                 Access = () => McpSettings.Access,
-                OnToolCall = Record
+                OnToolCall = Record,
+                OnClient = NoteClient
             };
             McpServer.Instance.Configure(dispatcher, () => McpSettings.Token);
 
@@ -50,14 +54,32 @@ namespace McpUnity
 
         public static bool StartServer()
         {
-            var ok = McpServer.Instance.Start(McpSettings.Port);
-            if (!ok) Debug.LogWarning("[MCP Unity] " + McpServer.Instance.LastError);
-            return ok;
+            var wanted = McpSettings.Port;
+            var ok = McpServer.Instance.StartFirstFree(wanted, 20);
+            if (!ok)
+            {
+                Debug.LogWarning("[MCP Unity] No free port from " + wanted + " to " + (wanted + 19) + ". " + McpServer.Instance.LastError);
+                return false;
+            }
+            if (McpServer.Instance.Port != wanted)
+            {
+                McpSettings.Port = McpServer.Instance.Port;
+                Debug.Log("[MCP Unity] Port " + wanted + " is used by another program or Unity project, listening on " + McpServer.Instance.Port + " instead. The Connect tab shows the matching URL.");
+            }
+            return true;
         }
 
         public static void StopServer()
         {
             McpServer.Instance.Stop();
+        }
+
+        static void NoteClient(string name)
+        {
+            var known = AiActivity.LastClient;
+            var recent = AiActivity.SecondsSinceClient < 120.0;
+            AiActivity.NoteClient(name);
+            if (known != name || !recent) Debug.Log("[MCP Unity] Client connected: " + name);
         }
 
         static void Record(ToolCall call)

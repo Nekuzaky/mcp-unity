@@ -12,6 +12,7 @@ namespace McpUnity
 
         public Func<AccessLevel> Access = () => AccessLevel.Standard;
         public Action<ToolCall> OnToolCall;
+        public Action<string> OnClient;
 
         public McpDispatcher(ToolRegistry registry, IMainThread main)
         {
@@ -73,8 +74,13 @@ namespace McpUnity
             }
         }
 
-        static Dictionary<string, object> Initialize(Dictionary<string, object> args)
+        Dictionary<string, object> Initialize(Dictionary<string, object> args)
         {
+            if (args != null && args.TryGetValue("clientInfo", out var info) && info is Dictionary<string, object> client && client.TryGetValue("name", out var clientName))
+            {
+                var clientVersion = client.TryGetValue("version", out var ver) ? " " + ver : string.Empty;
+                OnClient?.Invoke(Convert.ToString(clientName) + clientVersion);
+            }
             var requested = args != null && args.TryGetValue("protocolVersion", out var v) ? v as string : null;
             var version = requested != null && McpInfo.Protocols.Contains(requested) ? requested : McpInfo.Protocols[0];
             return new Dictionary<string, object>
@@ -152,7 +158,9 @@ namespace McpUnity
             var raw = main.Invoke(() =>
             {
                 if (isolate) UnityEditor.Undo.IncrementCurrentGroup();
-                return tool.Handler(toolArgs);
+                AiActivity.Begin(tool.Name);
+                try { return tool.Handler(toolArgs); }
+                finally { AiActivity.End(); }
             });
             if (raw is ToolResult tr) return tr;
             if (raw is string s) return ToolResult.Text(s);
