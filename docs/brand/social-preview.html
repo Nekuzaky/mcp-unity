@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>MCP Unity social preview</title><style>
+:root { --bg:#14161b; --border:#30343e; --text:#eceef3; --dim:#9ba1ae; --accent:#5b8fd6; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:100%; height:100%; }
+body { width:1280px; height:640px; font-family:'Inter','Segoe UI Variable Display','Segoe UI',system-ui,sans-serif; color:var(--text); overflow:hidden; position:relative;
+  background: radial-gradient(562px 343px at 74% 42%, rgba(91,143,214,.22), transparent 65%),
+              radial-gradient(468px 281px at 0% 100%, rgba(91,143,214,.08), transparent 60%), var(--bg); }
+.left { position:absolute; left:84px; top:150px; width:760px; }
+.logo { display:flex; align-items:center; gap:14px; }
+.mark { width:50px; height:50px; border-radius:12px; background:#1f222b; border:1px solid #363a46;
+  box-shadow:0 10px 32px rgba(91,143,214,.30), inset 0 1px 0 rgba(255,255,255,.08); padding:3px; }
+.mark svg { width:100%; height:100%; display:block; }
+.name { font-size:26px; font-weight:700; letter-spacing:-.02em; color:#d6dae3; }
+h1 { margin-top:26px; font-size:54px; font-weight:800; letter-spacing:-.035em; line-height:1.04; }
+h1 em { font-style:normal; background:linear-gradient(90deg, #a9c8f2, #5b8fd6 70%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.code { margin-top:22px; display:inline-block; padding:8px 12px; border-radius:8px; background:#0e1014;
+  border:1px solid var(--border); font-family:'Cascadia Code',Consolas,monospace; font-size:14.5px; color:#c8d3e6; white-space:nowrap; }
+.code .k { color:#9fc0ee; } .code .n { color:#e6b956; }
+.card { position:absolute; left:800px; top:130px; width:418px; border-radius:12px; background:linear-gradient(180deg, #1d2028, #171920);
+  border:1px solid var(--border); box-shadow:0 30px 70px rgba(0,0,0,.55); overflow:hidden; }
+.bar { display:flex; align-items:center; gap:7px; padding:11px 14px; border-bottom:1px solid var(--border); font-size:11px; color:#7d8494; }
+.dot { width:9px; height:9px; border-radius:50%; background:#2c303b; }
+.bar b { margin-left:6px; font-weight:600; color:#aab1bf; font-family:'Cascadia Code',Consolas,monospace; }
+.body { padding:16px 16px 14px; font-family:'Cascadia Code',Consolas,monospace; font-size:12.5px; line-height:1.5; }
+.you { color:#d8dce6; padding:9px 11px; border-radius:8px; background:rgba(91,143,214,.12); border:1px solid rgba(91,143,214,.28); font-family:'Inter','Segoe UI',sans-serif; font-size:13.5px; }
+.you span { color:#a9c8f2; font-weight:700; }
+.rows { margin-top:10px; display:grid; gap:6px; }
+.row { display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:8px; background:#12141a; border:1px solid #262a33; }
+.row i { font-style:normal; color:#5fd08a; font-weight:700; }
+.row .t { color:#9fc0ee; flex:1; }
+.row .ms { color:#7d8494; font-size:11px; }
+.shot { margin-top:10px; height:66px; border-radius:8px; border:1px solid #262a33; position:relative; overflow:hidden;
+  background:linear-gradient(180deg,#232a39 0%,#1a1f2b 62%,#161a22 62%,#12151c 100%); }
+.cube { position:absolute; left:50%; top:16px; width:30px; height:30px; margin-left:-15px; border-radius:5px; background:linear-gradient(135deg,#ff8a8a,#c94a4a); box-shadow:0 10px 18px rgba(0,0,0,.45); }
+.shot .lbl { position:absolute; left:9px; bottom:7px; font-size:10px; color:#7d8494; }
+</style></head>
+<body>
+<div class="left">
+  <div class="logo"><div class="mark"><svg viewBox="0 0 100 100"><polygon points="50,12 86,32 50,52 14,32" fill="#7fa8e6"/><polygon points="14,32 50,52 50,90 14,70" fill="#2a3752"/><polygon points="86,32 50,52 50,90 86,70" fill="#3b4f78"/><rect x="60" y="56" width="17" height="11" rx="2.5" fill="#14161b" transform="skewY(-26.5) translate(0 33)"/><rect x="63.5" y="59" width="10" height="5" rx="1.2" fill="#a9c8f2" transform="skewY(-26.5) translate(0 33)"/></svg></div><div class="name">MCP Unity</div></div>
+  <h1>Your AI, inside the Editor.<br><em>No setup. No bridge.</em></h1>
+  <div class="code"><span class="k">claude</span> mcp add --transport http unity <span class="n">http://127.0.0.1:8090/mcp</span></div>
+</div>
+<div class="card">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><b>Claude Code · unity</b></div>
+  <div class="body">
+    <div class="you"><span>You</span>&nbsp; Add a red cube called Player at (0, 1, 0) with a Rigidbody.</div>
+    <div class="rows">
+      <div class="row"><i>✓</i><span class="t">create_gameobject</span><span class="ms">12 ms</span></div>
+      <div class="row"><i>✓</i><span class="t">set_properties</span><span class="ms">4 ms</span></div>
+      <div class="row"><i>✓</i><span class="t">screenshot</span><span class="ms">38 ms</span></div>
+    </div>
+    <div class="shot"><div class="cube"></div><span class="lbl">Player · Rigidbody</span></div>
+  </div>
+</div>
+</body></html>
