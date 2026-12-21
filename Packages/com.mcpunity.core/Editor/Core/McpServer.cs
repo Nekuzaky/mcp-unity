@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using Debug = UnityEngine.Debug;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
@@ -18,9 +19,20 @@ namespace McpUnity
     {
         const int MaxHeaderBytes = 16 * 1024;
         const int MaxBodyBytes = 8 * 1024 * 1024;
+        const int MaxRequestsPerConnection = 1000;
         const int IdleSeconds = 30;
+        const string Json200 = "application/json";
 
         public static readonly McpServer Instance = new McpServer();
+
+        sealed class HttpRequest
+        {
+            public string Method;
+            public string Path;
+            public string Query;
+            public bool KeepAlive;
+            public Dictionary<string, string> Headers;
+        }
 
         readonly object gate = new object();
         readonly List<TcpListener> listeners = new List<TcpListener>();
@@ -43,54 +55,82 @@ namespace McpUnity
 
         public void Configure(McpDispatcher newDispatcher, Func<string> token)
         {
+            Debug.Assert(newDispatcher != null, "the server needs a dispatcher");
+            Debug.Assert(token != null, "the server needs a token source");
             dispatcher = newDispatcher;
             tokenSource = token;
         }
 
         public bool Start(int port)
         {
+            Debug.Assert(port > 0 && port <= 65535, "port out of range");
             lock (gate)
             {
                 if (running) return true;
                 LastError = null;
                 listeners.Clear();
-                try
-                {
-                    var v4 = new TcpListener(IPAddress.Loopback, port);
-                    v4.Start();
-                    listeners.Add(v4);
-                }
-                catch (Exception e)
-                {
-                    LastError = "Cannot listen on 127.0.0.1:" + port + " (" + e.Message + ")";
-                    return false;
-                }
-                try
-                {
-                    if (Socket.OSSupportsIPv6)
-                    {
-                        var v6 = new TcpListener(IPAddress.IPv6Loopback, port);
-                        v6.Start();
-                        listeners.Add(v6);
-                    }
-                }
-                catch (Exception) { }
-
+                if (!StartLoopback(port)) return false;
+                TryStartIPv6(port);
                 Port = port;
                 StartedAt = DateTime.Now;
                 running = true;
-                foreach (var l in listeners)
-                {
-                    var listener = l;
-                    var thread = new Thread(() => AcceptLoop(listener)) { IsBackground = true, Name = "MCP Unity accept" };
-                    thread.Start();
-                }
+                SpawnAcceptors();
+                Debug.Assert(listeners.Count >= 1, "at least the IPv4 listener runs");
                 return true;
+            }
+        }
+
+        bool StartLoopback(int port)
+        {
+            Debug.Assert(port > 0 && port <= 65535, "port out of range");
+            Debug.Assert(listeners != null, "the listener list exists");
+            try
+            {
+                var v4 = new TcpListener(IPAddress.Loopback, port);
+                v4.Start();
+                listeners.Add(v4);
+                return true;
+            }
+            catch (Exception e)
+            {
+                LastError = "Cannot listen on 127.0.0.1:" + port + " (" + e.Message + ")";
+                McpLog.Expected("IPv4 listener", e);
+                return false;
+            }
+        }
+
+        void TryStartIPv6(int port)
+        {
+            Debug.Assert(port > 0 && port <= 65535, "port out of range");
+            Debug.Assert(listeners != null, "the listener list exists");
+            if (!Socket.OSSupportsIPv6) return;
+            try
+            {
+                var v6 = new TcpListener(IPAddress.IPv6Loopback, port);
+                v6.Start();
+                listeners.Add(v6);
+            }
+            catch (Exception e)
+            {
+                McpLog.Expected("IPv6 listener", e);
+            }
+        }
+
+        void SpawnAcceptors()
+        {
+            Debug.Assert(running, "acceptors start after the server is marked running");
+            foreach (var l in listeners)
+            {
+                var listener = l;
+                var thread = new Thread(() => AcceptLoop(listener)) { IsBackground = true, Name = "MCP Unity accept" };
+                thread.Start();
             }
         }
 
         public bool StartFirstFree(int preferred, int attempts)
         {
+            Debug.Assert(attempts > 0, "at least one attempt");
+            Debug.Assert(preferred > 0, "a preferred port is required");
             for (var i = 0; i < attempts && preferred + i <= 65535; i++)
                 if (Start(preferred + i)) return true;
             return false;
@@ -98,12 +138,15 @@ namespace McpUnity
 
         public void Stop()
         {
+            Debug.Assert(listeners != null, "the listener list exists");
+            Debug.Assert(gate != null, "the server lock exists");
             lock (gate)
             {
                 running = false;
                 foreach (var l in listeners)
                 {
-                    try { l.Stop(); } catch (Exception) { }
+                    try { l.Stop(); }
+                    catch (Exception e) { McpLog.Expected("listener stop", e); }
                 }
                 listeners.Clear();
             }
@@ -111,17 +154,25 @@ namespace McpUnity
 
         void AcceptLoop(TcpListener listener)
         {
+            Debug.Assert(listeners.Count <= 2, "at most an IPv4 and an IPv6 listener");
+            Debug.Assert(listener != null, "an acceptor needs a listener");
             while (running)
             {
                 TcpClient client;
                 try { client = listener.AcceptTcpClient(); }
-                catch (Exception) { return; }
+                catch (Exception e)
+                {
+                    McpLog.Expected("accept", e);
+                    return;
+                }
                 ThreadPool.QueueUserWorkItem(_ => Serve(client));
             }
         }
 
         void Serve(TcpClient client)
         {
+            Debug.Assert(dispatcher != null, "the server is configured before it serves");
+            Debug.Assert(client != null, "a connection needs a client");
             using (client)
             {
                 try
@@ -131,20 +182,39 @@ namespace McpUnity
                     client.SendTimeout = 15000;
                     var stream = client.GetStream();
                     var buffer = new List<byte>(1024);
-                    while (running && ServeOne(stream, buffer)) { }
+                    for (var served = 0; served < MaxRequestsPerConnection && running; served++)
+                        if (!ServeOne(stream, buffer)) break;
                 }
-                catch (Exception) { }
+                catch (Exception e)
+                {
+                    McpLog.Expected("connection", e);
+                }
             }
         }
 
         bool ServeOne(NetworkStream stream, List<byte> carry)
         {
+            Debug.Assert(carry != null, "a request needs the read buffer");
+            Debug.Assert(stream != null, "a request needs a stream");
             var head = ReadHead(stream, carry);
             if (head == null) return false;
+            var request = ParseRequest(head);
+            if (request == null)
+            {
+                Reply(stream, 400, "Bad Request", null, false);
+                return false;
+            }
+            if (!Authorize(stream, request)) return false;
+            return Route(stream, request, carry);
+        }
 
+        static HttpRequest ParseRequest(string head)
+        {
+            Debug.Assert(head.Length <= MaxHeaderBytes, "the head is bounded");
+            Debug.Assert(head != null, "a head is required");
             var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
-            var request = lines[0].Split(' ');
-            if (request.Length < 3) { Reply(stream, 400, "Bad Request", null, false); return false; }
+            var parts = lines[0].Split(' ');
+            if (parts.Length < 3) return null;
 
             var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (var i = 1; i < lines.Length; i++)
@@ -153,84 +223,114 @@ namespace McpUnity
                 if (colon > 0) headers[lines[i].Substring(0, colon).Trim().ToLowerInvariant()] = lines[i].Substring(colon + 1).Trim();
             }
 
-            var method = request[0].ToUpperInvariant();
-            var target = request[1];
-            var qIndex = target.IndexOf('?');
-            var path = qIndex >= 0 ? target.Substring(0, qIndex) : target;
-            var query = qIndex >= 0 ? target.Substring(qIndex) : string.Empty;
-            var keepAlive = !(headers.TryGetValue("connection", out var conn) && conn.Equals("close", StringComparison.OrdinalIgnoreCase));
-
-            var verdict = McpAuth.Check(headers, query, tokenSource());
-            if (!verdict.Allowed)
+            var target = parts[1];
+            var q = target.IndexOf('?');
+            return new HttpRequest
             {
-                Reply(stream, verdict.Status, Json.Serialize(new Dictionary<string, object> { { "error", verdict.Message } }), "application/json", false);
+                Method = parts[0].ToUpperInvariant(),
+                Path = q >= 0 ? target.Substring(0, q) : target,
+                Query = q >= 0 ? target.Substring(q) : string.Empty,
+                Headers = headers,
+                KeepAlive = !(headers.TryGetValue("connection", out var connection) && connection.Equals("close", StringComparison.OrdinalIgnoreCase))
+            };
+        }
+
+        bool Authorize(NetworkStream stream, HttpRequest request)
+        {
+            Debug.Assert(request != null, "authorization needs a request");
+            var verdict = McpAuth.Check(request.Headers, request.Query, tokenSource());
+            if (verdict.Allowed) return true;
+            Reply(stream, verdict.Status, ErrorBody(verdict.Message), Json200, false);
+            return false;
+        }
+
+        bool Route(NetworkStream stream, HttpRequest request, List<byte> carry)
+        {
+            Debug.Assert(stream != null && carry != null, "routing needs a stream and a buffer");
+            Debug.Assert(request.Method != null, "a request has a method");
+            if (request.Path == "/health" && request.Method == "GET") return Health(stream, request);
+            if (request.Path != "/mcp" && request.Path != "/")
+            {
+                Reply(stream, 404, ErrorBody("Use /mcp"), Json200, false);
                 return false;
             }
-
-            if (path == "/health" && method == "GET")
+            if (request.Method == "DELETE")
             {
-                var info = new Dictionary<string, object>
-                {
-                    { "name", McpInfo.Name },
-                    { "version", McpInfo.Version },
-                    { "tools", dispatcher.ToolCount }
-                };
-                Reply(stream, 200, Json.Serialize(info), "application/json", keepAlive);
-                return keepAlive;
+                Reply(stream, 200, string.Empty, null, request.KeepAlive);
+                return request.KeepAlive;
             }
+            if (request.Method == "POST") return Post(stream, request, carry);
+            Reply(stream, 405, ErrorBody("This server answers POST requests on /mcp."), Json200, false, "Allow: POST, DELETE");
+            return false;
+        }
 
-            if (path != "/mcp" && path != "/")
+        bool Health(NetworkStream stream, HttpRequest request)
+        {
+            Debug.Assert(stream != null, "health needs a stream");
+            Debug.Assert(dispatcher != null, "health needs the dispatcher");
+            var info = new Dictionary<string, object>
             {
-                Reply(stream, 404, "{\"error\":\"Use /mcp\"}", "application/json", false);
+                { "name", McpInfo.Name },
+                { "version", McpInfo.Version },
+                { "tools", dispatcher.ToolCount },
+                { "ignored_errors", McpLog.IgnoredCount }
+            };
+            Reply(stream, 200, Json.Serialize(info), Json200, request.KeepAlive);
+            return request.KeepAlive;
+        }
+
+        bool Post(NetworkStream stream, HttpRequest request, List<byte> carry)
+        {
+            Debug.Assert(stream != null && request != null, "a post needs a stream and a request");
+            Debug.Assert(carry != null, "a post needs the read buffer");
+            if (request.Headers.TryGetValue("transfer-encoding", out var encoding) && encoding.IndexOf("chunked", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Reply(stream, 411, ErrorBody("Content-Length required."), Json200, false);
                 return false;
             }
-
-            if (method == "DELETE") { Reply(stream, 200, string.Empty, null, keepAlive); return keepAlive; }
-            if (method != "POST")
+            if (!request.Headers.TryGetValue("content-length", out var lengthText) || !int.TryParse(lengthText, out var length) || length < 0 || length > MaxBodyBytes)
             {
-                Reply(stream, 405, "{\"error\":\"This server answers POST requests on /mcp.\"}", "application/json", false, "Allow: POST, DELETE");
+                Reply(stream, 413, ErrorBody("Invalid or oversized body."), Json200, false);
                 return false;
             }
-
-            if (headers.TryGetValue("transfer-encoding", out var te) && te.IndexOf("chunked", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Reply(stream, 411, "{\"error\":\"Content-Length required.\"}", "application/json", false);
-                return false;
-            }
-
-            if (!headers.TryGetValue("content-length", out var lengthText) || !int.TryParse(lengthText, out var length) || length < 0 || length > MaxBodyBytes)
-            {
-                Reply(stream, 413, "{\"error\":\"Invalid or oversized body.\"}", "application/json", false);
-                return false;
-            }
-
-            if (headers.TryGetValue("expect", out var expect) && expect.IndexOf("100-continue", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (request.Headers.TryGetValue("expect", out var expect) && expect.IndexOf("100-continue", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 var cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
                 stream.Write(cont, 0, cont.Length);
             }
-
             var body = ReadBody(stream, carry, length);
-            if (body == null) return false;
+            return body != null && Dispatch(stream, request, body);
+        }
 
+        bool Dispatch(NetworkStream stream, HttpRequest request, byte[] body)
+        {
+            Debug.Assert(request != null && stream != null, "dispatch needs a request and a stream");
+            Debug.Assert(body != null, "dispatch needs a body");
             Interlocked.Increment(ref RequestCount);
             string reply;
             try { reply = dispatcher.Handle(Encoding.UTF8.GetString(body)); }
             catch (Exception e)
             {
-                Reply(stream, 500, Json.Serialize(new Dictionary<string, object> { { "error", e.Message } }), "application/json", false);
+                McpLog.Warn("dispatch", e);
+                Reply(stream, 500, ErrorBody(e.Message), Json200, false);
                 return false;
             }
+            if (reply == null) Reply(stream, 202, string.Empty, null, request.KeepAlive);
+            else Reply(stream, 200, reply, Json200, request.KeepAlive);
+            return request.KeepAlive;
+        }
 
-            if (reply == null) Reply(stream, 202, string.Empty, null, keepAlive);
-            else Reply(stream, 200, reply, "application/json", keepAlive);
-            return keepAlive;
+        static string ErrorBody(string message)
+        {
+            return Json.Serialize(new Dictionary<string, object> { { "error", message } });
         }
 
         static string ReadHead(NetworkStream stream, List<byte> carry)
         {
+            Debug.Assert(MaxHeaderBytes >= 4096, "the header limit fits a read chunk");
+            Debug.Assert(stream != null && carry != null, "reading needs a stream and a buffer");
             var chunk = new byte[4096];
-            while (true)
+            while (carry.Count <= MaxHeaderBytes)
             {
                 var end = IndexOfHeaderEnd(carry);
                 if (end >= 0)
@@ -239,17 +339,22 @@ namespace McpUnity
                     carry.RemoveRange(0, end + 4);
                     return head;
                 }
-                if (carry.Count > MaxHeaderBytes) return null;
                 int n;
                 try { n = stream.Read(chunk, 0, chunk.Length); }
-                catch (IOException) { return null; }
+                catch (IOException e)
+                {
+                    McpLog.Expected("read head", e);
+                    return null;
+                }
                 if (n <= 0) return null;
                 for (var i = 0; i < n; i++) carry.Add(chunk[i]);
             }
+            return null;
         }
 
         static int IndexOfHeaderEnd(List<byte> data)
         {
+            Debug.Assert(data != null, "a buffer is required");
             for (var i = 0; i + 3 < data.Count; i++)
                 if (data[i] == 13 && data[i + 1] == 10 && data[i + 2] == 13 && data[i + 3] == 10) return i;
             return -1;
@@ -257,6 +362,8 @@ namespace McpUnity
 
         static byte[] ReadBody(NetworkStream stream, List<byte> carry, int length)
         {
+            Debug.Assert(stream != null && carry != null, "reading a body needs a stream and a buffer");
+            Debug.Assert(length >= 0 && length <= MaxBodyBytes, "length was validated");
             var body = new byte[length];
             var have = Math.Min(length, carry.Count);
             if (have > 0)
@@ -264,19 +371,25 @@ namespace McpUnity
                 carry.CopyTo(0, body, 0, have);
                 carry.RemoveRange(0, have);
             }
-            while (have < length)
+            for (var reads = 0; have < length && reads <= length; reads++)
             {
                 int n;
                 try { n = stream.Read(body, have, length - have); }
-                catch (IOException) { return null; }
+                catch (IOException e)
+                {
+                    McpLog.Expected("read body", e);
+                    return null;
+                }
                 if (n <= 0) return null;
                 have += n;
             }
-            return body;
+            return have == length ? body : null;
         }
 
         static void Reply(NetworkStream stream, int status, string body, string contentType, bool keepAlive, string extraHeader = null)
         {
+            Debug.Assert(stream != null, "a reply needs a stream");
+            Debug.Assert(status >= 100 && status < 600, "status out of range");
             var payload = Encoding.UTF8.GetBytes(body ?? string.Empty);
             var sb = new StringBuilder();
             sb.Append("HTTP/1.1 ").Append(status).Append(' ').Append(Reason(status)).Append("\r\n");
@@ -295,6 +408,8 @@ namespace McpUnity
 
         static string Reason(int status)
         {
+            Debug.Assert(status < 600, "status out of range");
+            Debug.Assert(status >= 100, "status out of range");
             switch (status)
             {
                 case 200: return "OK";

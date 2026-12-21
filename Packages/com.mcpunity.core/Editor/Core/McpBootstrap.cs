@@ -5,6 +5,7 @@ using UnityEditor;
 using Unity.Scripting.LifecycleManagement;
 #endif
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -30,6 +31,8 @@ namespace McpUnity
 
         static McpBootstrap()
         {
+            Debug.Assert(McpServer.Instance != null, "the server singleton exists");
+            Debug.Assert(EditorMainThread.Instance != null, "the main thread bridge exists");
             McpPaths.Initialize();
             McpAudit.Initialize();
             McpSettings.Load();
@@ -49,11 +52,13 @@ namespace McpUnity
             EditorApplication.quitting += () => McpServer.Instance.Stop();
 
             if (McpSettings.AutoStart && !Application.isBatchMode)
-                EditorApplication.delayCall += () => StartServer();
+                NextUpdate.Run(() => StartServer());
         }
 
         public static bool StartServer()
         {
+            Debug.Assert(McpSettings.Port >= 1024, "the configured port is in the user range");
+            Debug.Assert(McpServer.Instance != null, "the server singleton exists");
             var wanted = McpSettings.Port;
             var ok = McpServer.Instance.StartFirstFree(wanted, 20);
             if (!ok)
@@ -84,6 +89,8 @@ namespace McpUnity
 
         static void Record(ToolCall call)
         {
+            Debug.Assert(call != null, "a call record is required");
+            Debug.Assert(!string.IsNullOrEmpty(call.Name), "a call has a tool name");
             McpAudit.Append(call);
             var tool = call.Name;
             var ms = call.Milliseconds;

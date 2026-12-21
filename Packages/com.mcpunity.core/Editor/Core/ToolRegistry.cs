@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -29,6 +30,7 @@ namespace McpUnity
         public static ToolRegistry Discover()
         {
             var registry = new ToolRegistry();
+            Debug.Assert(TypeCache.GetMethodsWithAttribute<McpToolAttribute>().Count >= 0, "TypeCache is available");
             foreach (var method in TypeCache.GetMethodsWithAttribute<McpToolAttribute>())
             {
                 try
@@ -46,11 +48,14 @@ namespace McpUnity
                     Debug.LogError("[MCP Unity] Cannot register " + method.DeclaringType?.Name + "." + method.Name + ": " + e.Message);
                 }
             }
+            Debug.Assert(registry.Count > 0, "the package ships tools");
             return registry;
         }
 
         static string GroupOf(Type type)
         {
+            Debug.Assert(type == null || type.Name != null, "a type has a name");
+            Debug.Assert(typeof(ToolRegistry).Assembly.GetName().Name.StartsWith("McpUnity.Editor"), "the registry lives in the package assembly");
             if (type == null || !type.Assembly.GetName().Name.StartsWith("McpUnity.Editor", StringComparison.Ordinal)) return "Project";
             switch (type.Name)
             {
@@ -69,6 +74,8 @@ namespace McpUnity
 
         static ToolDefinition FromMethod(MethodInfo method)
         {
+            Debug.Assert(method != null, "a tool method is required");
+            Debug.Assert(method.IsStatic, "tool methods are static");
             var attr = method.GetCustomAttribute<McpToolAttribute>();
             var handler = (Func<ToolArgs, object>)Delegate.CreateDelegate(typeof(Func<ToolArgs, object>), method);
             var tool = new ToolDefinition

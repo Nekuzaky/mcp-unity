@@ -73,6 +73,10 @@ Resolve objects with `Targets.Require("Path/To/Object")` (hierarchy path or id),
 - A **`ToolResult`** can mix text and images: `ToolResult.Text("...")`, `ToolResult.Image(png, "image/png")`.
 - Throw **`McpToolException`** for a mistake the AI can correct. Say what was wrong and which tool gives the right value. Any other exception is reported as an error with its type and message.
 
+## Never swallow an error
+
+A `catch` block must do something. Throw `McpToolException` for what the AI can fix, and for anything you have to ignore call `McpLog.Expected(where, exception)` (normal noise) or `McpLog.Warn(where, exception)` (worth knowing). Both are counted and the last one shows in `get_editor_state`.
+
 ## Make changes undoable
 
 Register creations with `Undo.RegisterCreatedObjectUndo`, edits with `Undo.RecordObject`, and call `Targets.MarkDirty(obj)` so the scene shows as modified. Every non-read-only call already starts its own Undo group, so one tool call is one `Ctrl+Z`.

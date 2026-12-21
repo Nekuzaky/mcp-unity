@@ -10,6 +10,7 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -26,6 +27,8 @@ namespace McpUnity
         [McpParam("filter", "string", "Only packages whose name or display name contains this text.")]
         static object ListPackages(ToolArgs a)
         {
+            Debug.Assert(a != null, "tool arguments are required");
+            Debug.Assert(McpPaths.ProjectRoot != null, "the project root is known");
             var direct = DirectDependencies();
             var filter = a.Str("filter");
             var rows = PackageInfo.GetAllRegisteredPackages()
@@ -82,6 +85,7 @@ namespace McpUnity
         static HashSet<string> DirectDependencies()
         {
             var set = new HashSet<string>();
+            Debug.Assert(McpPaths.ProjectRoot != null, "the project root is known");
             try
             {
                 var manifest = Path.Combine(McpPaths.ProjectRoot, "Packages", "manifest.json");
@@ -89,7 +93,8 @@ namespace McpUnity
                     root.TryGetValue("dependencies", out var deps) && deps is Dictionary<string, object> map)
                     foreach (var key in map.Keys) set.Add(key);
             }
-            catch (Exception) { }
+            catch (Exception e) { McpLog.Warn("read manifest.json", e); }
+            Debug.Assert(!set.Contains(null), "package names are never null");
             return set;
         }
     }

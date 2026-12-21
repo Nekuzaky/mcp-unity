@@ -66,5 +66,53 @@ namespace McpUnity.Tests
         {
             Assert.Throws<JsonException>(() => Json.Parse(new string('[', 200) + new string(']', 200)));
         }
+
+        static object Nest(int levels)
+        {
+            object value = new List<object> { 1 };
+            for (var i = 1; i < levels; i++) value = new List<object> { value };
+            return value;
+        }
+
+        [Test]
+        public void SerializesVeryDeepStructuresWithoutOverflowing()
+        {
+            var text = Json.Serialize(Nest(5000));
+            StringAssert.StartsWith("[[[", text);
+            StringAssert.Contains("null", text);
+        }
+
+        [Test]
+        public void AcceptsTheMaximumParseDepthAndRejectsOneMore()
+        {
+            Assert.DoesNotThrow(() => Json.Parse(new string('[', 64) + new string(']', 64)));
+            Assert.Throws<JsonException>(() => Json.Parse(new string('[', 65) + new string(']', 65)));
+        }
+
+        [Test]
+        public void ParsesAndWritesLargeFlatArrays()
+        {
+            var sb = new System.Text.StringBuilder("[");
+            for (var i = 0; i < 20000; i++) sb.Append(i == 0 ? "" : ",").Append(i);
+            sb.Append(']');
+            var list = (List<object>)Json.Parse(sb.ToString());
+            Assert.AreEqual(20000, list.Count);
+            Assert.AreEqual(19999d, list[19999]);
+            Assert.AreEqual(sb.ToString(), Json.Serialize(list));
+        }
+
+        [Test]
+        public void KeepsObjectKeyOrderInsideNestedContainers()
+        {
+            var source = "{\"b\":{\"c\":[1,{\"d\":null}]},\"a\":2,\"z\":[[],{}]}";
+            Assert.AreEqual(source, Json.Serialize(Json.Parse(source)));
+        }
+
+        [Test]
+        public void LastDuplicateKeyWins()
+        {
+            var map = (Dictionary<string, object>)Json.Parse("{\"a\":1,\"a\":2}");
+            Assert.AreEqual(2d, map["a"]);
+        }
     }
 }

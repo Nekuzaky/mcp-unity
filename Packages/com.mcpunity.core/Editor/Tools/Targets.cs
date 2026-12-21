@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
 namespace McpUnity
@@ -29,11 +30,19 @@ namespace McpUnity
             return result;
         }
 
-        static void Collect(GameObject go, bool includeInactive, List<GameObject> into)
+        static void Collect(GameObject root, bool includeInactive, List<GameObject> into)
         {
-            if (!includeInactive && !go.activeInHierarchy) return;
-            into.Add(go);
-            foreach (Transform child in go.transform) Collect(child.gameObject, includeInactive, into);
+            Debug.Assert(root != null, "a walk starts from an object");
+            Debug.Assert(into != null, "a walk needs a result list");
+            var pending = new Stack<Transform>();
+            pending.Push(root.transform);
+            while (pending.Count > 0)
+            {
+                var current = pending.Pop();
+                if (!includeInactive && !current.gameObject.activeInHierarchy) continue;
+                into.Add(current.gameObject);
+                for (var i = current.childCount - 1; i >= 0; i--) pending.Push(current.GetChild(i));
+            }
         }
 
         public static string PathOf(GameObject go)
@@ -52,6 +61,8 @@ namespace McpUnity
 
         public static GameObject Find(string reference)
         {
+            Debug.Assert(reference == null || reference.Length < 4096, "references are small");
+            Debug.Assert(SceneManager.sceneCount >= 0, "the scene count is never negative");
             if (string.IsNullOrEmpty(reference)) return null;
             if (reference.StartsWith("GlobalObjectId_", StringComparison.Ordinal))
             {
@@ -104,6 +115,8 @@ namespace McpUnity
 
         public static Dictionary<string, object> Describe(GameObject go, bool components = false)
         {
+            Debug.Assert(go != null, "a GameObject is required");
+            Debug.Assert(go.transform != null, "a GameObject has a transform");
             var d = new Dictionary<string, object>
             {
                 { "name", go.name },

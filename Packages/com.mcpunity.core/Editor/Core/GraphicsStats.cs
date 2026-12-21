@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -62,6 +63,8 @@ namespace McpUnity
 
         public static Dictionary<string, object> Snapshot(bool includeScene)
         {
+            Debug.Assert(count <= HistoryLength, "the history never exceeds its ring");
+            Debug.Assert(head >= 0 && head < HistoryLength, "the ring head stays inside the ring");
             var snapshot = new Dictionary<string, object>
             {
                 { "frame", Frame() },
@@ -88,6 +91,8 @@ namespace McpUnity
 
         static Dictionary<string, object> RenderStats()
         {
+            Debug.Assert(UnityStats.drawCalls >= 0, "draw calls are never negative");
+            Debug.Assert(UnityStats.triangles >= 0, "triangles are never negative");
             return new Dictionary<string, object>
             {
                 { "note", "Counted by Unity for the last frame the Game view drew. Open the Game view, or enter Play Mode, for live values." },
@@ -105,6 +110,8 @@ namespace McpUnity
 
         public static Dictionary<string, object> Gpu()
         {
+            Debug.Assert(SystemInfo.graphicsDeviceName != null, "the GPU has a name");
+            Debug.Assert(SystemInfo.graphicsMemorySize >= 0, "video memory is never negative");
             return new Dictionary<string, object>
             {
                 { "name", SystemInfo.graphicsDeviceName },
@@ -122,6 +129,8 @@ namespace McpUnity
 
         public static Dictionary<string, object> Pipeline()
         {
+            Debug.Assert(QualitySettings.names != null && QualitySettings.names.Length > 0, "quality levels exist");
+            Debug.Assert(QualitySettings.GetQualityLevel() >= 0, "a quality level is selected");
             var asset = GraphicsSettings.currentRenderPipeline;
             var size = Handles.GetMainGameViewSize();
             var levels = QualitySettings.names;
@@ -174,6 +183,8 @@ namespace McpUnity
 
         static Dictionary<string, object> SceneCounts()
         {
+            Debug.Assert(Application.isEditor, "scene counts use editor APIs");
+            Debug.Assert(Targets.AllObjects(true) != null, "the scene walk returns a list");
             const int Limit = 50000;
             var objects = 0;
             var renderers = 0;

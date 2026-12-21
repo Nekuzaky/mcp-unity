@@ -6,6 +6,7 @@ on:
     paths:
       - "Packages/com.mcpunity.core/**"
       - ".github/workflows/tests.yml"
+      - "docs/brand/check_rules.py"
   pull_request:
     paths:
       - "Packages/com.mcpunity.core/**"
@@ -102,6 +103,13 @@ jobs:
         with:
           name: test-results-${{ matrix.unityVersion }}
           path: artifacts
+
+  rules:
+    name: Ten rules (function length, recursion, loops, checks, errors)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 docs/brand/check_rules.py
 
   bridge:
     name: Node bridge syntax

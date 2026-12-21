@@ -5,6 +5,7 @@ using System.Text;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -37,6 +38,8 @@ namespace McpUnity
 
         public static void Append(ToolCall call)
         {
+            Debug.Assert(call != null, "a call record is required");
+            Debug.Assert(!string.IsNullOrEmpty(call.Name), "a call has a tool name");
             var path = filePath;
             if (path == null) return;
             var arguments = call.Arguments ?? string.Empty;
@@ -64,7 +67,10 @@ namespace McpUnity
                     File.AppendAllText(path, line, new UTF8Encoding(false));
                 }
             }
-            catch (Exception) { }
+            catch (Exception e)
+            {
+                McpLog.Warn("audit log", e);
+            }
         }
     }
 }

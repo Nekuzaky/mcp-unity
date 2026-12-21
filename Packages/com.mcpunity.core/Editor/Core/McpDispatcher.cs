@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -24,6 +25,8 @@ namespace McpUnity
 
         public string Handle(string body)
         {
+            Debug.Assert(registry != null, "the dispatcher has a registry");
+            Debug.Assert(main != null, "the dispatcher has a main thread bridge");
             object parsed;
             try { parsed = Json.Parse(body); }
             catch (JsonException e) { return Json.Serialize(Failure(null, -32700, "Parse error: " + e.Message)); }
@@ -45,6 +48,8 @@ namespace McpUnity
 
         Dictionary<string, object> HandleOne(Dictionary<string, object> request)
         {
+            Debug.Assert(registry != null, "the dispatcher has a registry");
+            Debug.Assert(main != null, "the dispatcher has a main thread bridge");
             if (request == null) return Failure(null, -32600, "Invalid request.");
             request.TryGetValue("id", out var id);
             var hasId = request.ContainsKey("id") && id != null;
@@ -76,6 +81,8 @@ namespace McpUnity
 
         Dictionary<string, object> Initialize(Dictionary<string, object> args)
         {
+            Debug.Assert(McpInfo.Protocols.Length > 0, "protocol versions are declared");
+            Debug.Assert(registry != null, "the dispatcher has a registry");
             if (args != null && args.TryGetValue("clientInfo", out var info) && info is Dictionary<string, object> client && client.TryGetValue("name", out var clientName))
             {
                 var clientVersion = client.TryGetValue("version", out var ver) ? " " + ver : string.Empty;
@@ -106,6 +113,8 @@ namespace McpUnity
 
         Dictionary<string, object> CallTool(object id, Dictionary<string, object> args)
         {
+            Debug.Assert(id != null, "a call needs a request id");
+            Debug.Assert(registry != null, "the dispatcher has a registry");
             var name = args != null && args.TryGetValue("name", out var n) ? n as string : null;
             if (name == null || !registry.TryGet(name, out var tool))
                 return Failure(id, -32602, "Unknown tool: " + name);

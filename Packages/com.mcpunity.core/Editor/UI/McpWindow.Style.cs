@@ -211,7 +211,15 @@ namespace McpUnity
         void EnsureStyles()
         {
             if (styleTitle != null && styleCard != null && styleCard.normal.background != null) return;
+            BuildTextStyles();
+            BuildCardStyles();
+            BuildButtonStyles();
+            BuildInputStyles();
+            BuildBadgeStyles();
+        }
 
+        void BuildTextStyles()
+        {
             styleTitle = Label(Text, 18, FontStyle.Bold, false);
             styleH2 = Label(Text, 13, FontStyle.Bold, false);
             styleBody = Label(Body, 12, FontStyle.Normal, true);
@@ -230,7 +238,10 @@ namespace McpUnity
             };
             styleMono.normal.background = Rounded(CodeBg, Border, 6);
             styleMono.normal.textColor = new Color32(0xc8, 0xd3, 0xe6, 255);
+        }
 
+        void BuildCardStyles()
+        {
             styleCard = Box(CardBg, Border, 8, new RectOffset(14, 14, 12, 12));
             styleCardTight = Box(CardBg, Border, 8, new RectOffset(12, 12, 9, 9));
             styleWarnCard = Box(new Color32(0x3a, 0x1f, 0x22, 255), new Color32(0x7a, 0x3a, 0x3f, 255), 8, new RectOffset(12, 12, 9, 9));
@@ -251,7 +262,10 @@ namespace McpUnity
             styleToolNameBad = Label(Bad, 12, FontStyle.Bold, false);
             styleToolNameBad.font = EditorStyles.miniBoldFont;
             styleLogo = Box(new Color32(0x1f, 0x22, 0x2b, 255), new Color32(0x36, 0x3a, 0x46, 255), 10, new RectOffset(0, 0, 0, 0));
+        }
 
+        void BuildButtonStyles()
+        {
             var pad = new RectOffset(12, 12, 4, 4);
             styleButton = Box(new Color32(0x26, 0x2a, 0x33, 255), new Color32(0x36, 0x3a, 0x46, 255), 6, pad, new Color32(0x2e, 0x33, 0x3f, 255), Accent, new Color32(0x1f, 0x23, 0x2b, 255));
             styleButtonPrimary = Box(Accent, new Color32(0x74, 0xa3, 0xe2, 255), 6, pad, new Color32(0x6b, 0x9e, 0xe6, 255), AccentLight, new Color32(0x4c, 0x7c, 0xc0, 255));
@@ -274,7 +288,10 @@ namespace McpUnity
             styleLink.normal.textColor = Dim;
             styleLink.hover.textColor = AccentLight;
             styleLink.active.textColor = Accent;
+        }
 
+        void BuildInputStyles()
+        {
             stylePillGood = Box(new Color32(0x1c, 0x34, 0x28, 255), new Color32(0x2f, 0x6b, 0x47, 255), 11, new RectOffset(12, 12, 3, 3));
             stylePillGood.normal.textColor = Good;
             stylePillGood.fontStyle = FontStyle.Bold;
@@ -297,7 +314,10 @@ namespace McpUnity
             styleField.normal.textColor = Text;
             styleField.hover.textColor = Text;
             styleField.focused.textColor = Text;
+        }
 
+        void BuildBadgeStyles()
+        {
             styleBadgeRead = Badge(new Color32(0x1c, 0x34, 0x28, 255), Good);
             styleBadgeWrite = Badge(new Color32(0x2a, 0x34, 0x4a, 255), AccentLight);
             styleBadgeDanger = Badge(new Color32(0x3a, 0x1f, 0x22, 255), Bad);

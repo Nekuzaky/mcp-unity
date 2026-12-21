@@ -42,7 +42,16 @@ namespace McpUnity
         void DrawGraphics()
         {
             RefreshGraphicsInfo();
+            DrawFrameCard();
+            DrawRenderStatsCard();
+            DrawGpuCard();
+            DrawPipelineCard();
+            DrawMemoryCard();
+            DrawSystemCard();
+        }
 
+        void DrawFrameCard()
+        {
             BeginCard();
             IconLabel("speedometer2", "Frame", styleH2, AccentLight);
             GUILayout.Space(8);
@@ -59,7 +68,10 @@ namespace McpUnity
             GUILayout.Space(2);
             GUILayout.Label("Editor frame time over the last seconds. Guides at 16.7 ms (60 FPS) and 33.3 ms (30 FPS).", styleDim);
             EndCard();
+        }
 
+        void DrawRenderStatsCard()
+        {
             BeginCard();
             IconLabel("layers-fill", "Render stats", styleH2, AccentLight);
             GUILayout.Label("Counted by Unity for the last frame the Game view drew. Open the Game view or enter Play Mode for live values.", styleDim);
@@ -80,7 +92,10 @@ namespace McpUnity
             Stat("palette-fill", "Texture memory", Megabytes(UnityStats.usedTextureMemorySize));
             GUILayout.EndHorizontal();
             EndCard();
+        }
 
+        void DrawGpuCard()
+        {
             BeginCard(styleCardTight);
             IconLabel("gpu-card", "GPU and graphics API", styleH2, AccentLight);
             GUILayout.Space(4);
@@ -92,7 +107,10 @@ namespace McpUnity
             InfoRow("cpu", "Compute shaders", Text0(gpuInfo, "compute_shaders") == "True" ? "Supported" : "No");
             InfoRow("lightning-charge-fill", "Ray tracing", Text0(gpuInfo, "ray_tracing") == "True" ? "Supported" : "No");
             EndCard();
+        }
 
+        void DrawPipelineCard()
+        {
             BeginCard(styleCardTight);
             IconLabel("camera-video-fill", "Pipeline and quality", styleH2, AccentLight);
             GUILayout.Space(4);
@@ -104,7 +122,10 @@ namespace McpUnity
             InfoRow("bounding-box", "Shadows", Text0(pipelineInfo, "shadows") + ", " + Text0(pipelineInfo, "shadow_resolution") + ", " + Text0(pipelineInfo, "shadow_distance") + " m");
             InfoRow("activity", "VSync", Text0(pipelineInfo, "vsync") == "0" ? "Off" : "On");
             EndCard();
+        }
 
+        void DrawMemoryCard()
+        {
             BeginCard();
             IconLabel("memory", "Memory", styleH2, AccentLight);
             GUILayout.Space(8);
@@ -113,7 +134,10 @@ namespace McpUnity
             MemoryBar("Mono heap in use", UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(), UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong());
             MemoryBar("Graphics driver", UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver(), Math.Max(1L, SystemInfo.graphicsMemorySize * 1048576L));
             EndCard();
+        }
 
+        void DrawSystemCard()
+        {
             BeginCard(styleCardTight);
             IconLabel("cpu", "System", styleH2, AccentLight);
             GUILayout.Space(4);

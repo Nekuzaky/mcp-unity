@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace McpUnity.Tests
 {
@@ -360,6 +361,121 @@ namespace McpUnity.Tests
             Assert.AreEqual("get_editor_state", AiActivity.Tool);
             Assert.IsFalse(AiActivity.Busy);
             Assert.IsTrue(AiActivity.Working);
+        }
+
+        [Test]
+        public void SceneWalkVisitsObjectsDepthFirstInOrder()
+        {
+            Run("create_gameobject", "{\"name\":\"A\"}");
+            Run("create_gameobject", "{\"name\":\"A1\",\"parent\":\"A\"}");
+            Run("create_gameobject", "{\"name\":\"A1a\",\"parent\":\"A/A1\"}");
+            Run("create_gameobject", "{\"name\":\"A2\",\"parent\":\"A\"}");
+            Run("create_gameobject", "{\"name\":\"B\"}");
+            CollectionAssert.AreEqual(new[] { "A", "A1", "A1a", "A2", "B" }, Targets.AllObjects(true).Select(g => g.name).ToArray());
+        }
+
+        [Test]
+        public void InactiveObjectsAreSkippedWhenAskedTo()
+        {
+            Run("create_gameobject", "{\"name\":\"Off\"}");
+            Run("create_gameobject", "{\"name\":\"Child\",\"parent\":\"Off\"}");
+            Run("update_gameobject", "{\"target\":\"Off\",\"active\":false}");
+            Assert.AreEqual(2, Targets.AllObjects(true).Count);
+            Assert.AreEqual(0, Targets.AllObjects(false).Count);
+        }
+
+        [Test]
+        public void HierarchyKeepsChildOrderDepthAndBudget()
+        {
+            Run("create_gameobject", "{\"name\":\"Root\"}");
+            Run("create_gameobject", "{\"name\":\"C1\",\"parent\":\"Root\"}");
+            Run("create_gameobject", "{\"name\":\"C2\",\"parent\":\"Root\"}");
+            Run("create_gameobject", "{\"name\":\"G1\",\"parent\":\"Root/C1\"}");
+
+            var full = Json.Serialize(Data(Run("get_hierarchy", "{\"root\":\"Root\",\"depth\":5}")));
+            Assert.Less(full.IndexOf("\"C1\""), full.IndexOf("\"C2\""));
+            StringAssert.Contains("Root/C1/G1", full);
+
+            var shallow = Json.Serialize(Data(Run("get_hierarchy", "{\"root\":\"Root\",\"depth\":1}")));
+            StringAssert.DoesNotContain("G1", shallow);
+            StringAssert.Contains("children_count", shallow);
+
+            var tiny = Data(Run("get_hierarchy", "{\"root\":\"Root\",\"depth\":5,\"max_nodes\":2}"));
+            Assert.AreEqual(true, tiny["truncated"]);
+        }
+
+        [Test]
+        public void AssetFoldersAreCreatedLevelByLevel()
+        {
+            const string path = "Assets/McpUnityTests/Deep/Er/Still/file.txt";
+            try
+            {
+                var write = Run("write_text_asset", "{\"path\":\"" + path + "\",\"content\":\"x\"}");
+                Assert.AreEqual(false, write["isError"], Text(write));
+                Assert.IsTrue(AssetDatabase.IsValidFolder("Assets/McpUnityTests/Deep/Er/Still"));
+                var folder = Run("create_folder", "{\"path\":\"Assets/McpUnityTests/Deep/Er/Other/More\"}");
+                Assert.AreEqual(false, folder["isError"], Text(folder));
+                Assert.IsTrue(AssetDatabase.IsValidFolder("Assets/McpUnityTests/Deep/Er/Other/More"));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset("Assets/McpUnityTests");
+            }
+        }
+
+        [Test]
+        public void ArrayPropertiesCanBeWrittenAndRead()
+        {
+            const string material = "Assets/McpUnityTests/Arr.mat";
+            try
+            {
+                Run("create_material", "{\"path\":\"" + material + "\"}");
+                Run("create_gameobject", "{\"name\":\"Mesh\",\"primitive\":\"Cube\"}");
+                var set = Run("set_properties", "{\"target\":\"Mesh\",\"component\":\"MeshRenderer\",\"properties\":{\"m_Materials\":[\"" + material + "\",\"" + material + "\"]}}");
+                Assert.AreEqual(false, set["isError"], Text(set));
+                Assert.AreEqual(2, GameObject.Find("Mesh").GetComponent<MeshRenderer>().sharedMaterials.Length);
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset("Assets/McpUnityTests");
+            }
+        }
+
+        [Test]
+        public void ExecuteCSharpResultsAreCappedInDepthAndItems()
+        {
+            var many = Run("execute_csharp", "{\"code\":\"return Enumerable.Range(0, 250).ToList();\"}");
+            Assert.AreEqual(false, many["isError"], Text(many));
+            var list = (List<object>)((Dictionary<string, object>)Json.Parse(Text(many)))["result"];
+            Assert.AreEqual(101, list.Count);
+            Assert.AreEqual("...", list[100]);
+
+            var deep = Run("execute_csharp", "{\"code\":\"var l = new List<object>{1}; for (int i = 0; i < 8; i++) l = new List<object>{l}; return l;\"}");
+            Assert.AreEqual(false, deep["isError"], Text(deep));
+            StringAssert.Contains("System.Collections.Generic.List", Text(deep));
+        }
+
+        [Test]
+        public void IgnoredErrorsAreCountedAndReported()
+        {
+            var before = McpLog.IgnoredCount;
+            McpLog.Expected("test place", new System.InvalidOperationException("expected failure"));
+            Assert.AreEqual(before + 1, McpLog.IgnoredCount);
+            StringAssert.Contains("expected failure", McpLog.LastIssue);
+            var state = Data(Run("get_editor_state"));
+            Assert.GreaterOrEqual((double)state["ignored_errors"], before + 1);
+            StringAssert.Contains("test place", (string)state["last_issue"]);
+        }
+
+        [Test]
+        public void WarningsAreLoggedOnceAndCounted()
+        {
+            var before = McpLog.IgnoredCount;
+            var error = new System.InvalidOperationException("repeated warning " + System.Guid.NewGuid());
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("repeated warning"));
+            McpLog.Warn("warn place", error);
+            McpLog.Warn("warn place", error);
+            Assert.AreEqual(before + 2, McpLog.IgnoredCount);
         }
     }
 }

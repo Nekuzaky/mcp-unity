@@ -6,6 +6,7 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -13,15 +14,35 @@ namespace McpUnity
     {
         const int MaxWriteBytes = 2 * 1024 * 1024;
 
+        const int MaxFolderDepth = 64;
+
         public static void EnsureFolder(string folder)
         {
             folder = AssetPaths.Writable(folder);
-            if (AssetDatabase.IsValidFolder(folder)) return;
-            var parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
-            if (string.IsNullOrEmpty(parent) || parent == folder) throw new McpToolException("Cannot create folder " + folder);
-            EnsureFolder(parent);
-            var created = AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
-            if (string.IsNullOrEmpty(created)) throw new McpToolException("Could not create folder " + folder);
+            var missing = new Stack<string>();
+            var current = folder;
+            for (var depth = 0; depth < MaxFolderDepth && !AssetDatabase.IsValidFolder(current); depth++)
+            {
+                missing.Push(current);
+                var parent = Path.GetDirectoryName(current)?.Replace('\\', '/');
+                if (string.IsNullOrEmpty(parent) || parent == current) throw new McpToolException("Cannot create folder " + folder);
+                current = parent;
+            }
+            if (!AssetDatabase.IsValidFolder(current)) throw new McpToolException("Folder path is too deep: " + folder);
+            CreateFolders(missing);
+            Debug.Assert(AssetDatabase.IsValidFolder(folder), "the folder exists after creation");
+        }
+
+        static void CreateFolders(Stack<string> missing)
+        {
+            Debug.Assert(missing != null, "a folder list is required");
+            while (missing.Count > 0)
+            {
+                var next = missing.Pop();
+                var parent = Path.GetDirectoryName(next).Replace('\\', '/');
+                var created = AssetDatabase.CreateFolder(parent, Path.GetFileName(next));
+                if (string.IsNullOrEmpty(created)) throw new McpToolException("Could not create folder " + next);
+            }
         }
 
         [McpTool("find_assets", "Search project assets with the Project window syntax, e.g. 't:Material Red' or 't:Prefab l:Enemy'.", ReadOnly = true)]

@@ -41,7 +41,7 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 - **Survives recompiles.** The server stops before a script reload and comes back on the same port.
 - **Extensible in ten lines.** Add `[McpTool]` to a static method in your own project and your AI can call it. See [Extending](docs/wiki/Extending.md).
 - **Several projects at once.** A second Unity project takes the next free port by itself.
-- **Tested in the Editor.** 83 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
+- **Tested in the Editor.** 99 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
 
 ## Install
 

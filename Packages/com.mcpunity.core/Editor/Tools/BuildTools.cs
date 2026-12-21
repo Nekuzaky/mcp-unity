@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -40,12 +41,14 @@ namespace McpUnity
             };
 
             Write(new Dictionary<string, object> { { "state", "running" }, { "target", target.ToString() }, { "output", full }, { "started", DateTime.Now.ToString("s") } });
-            EditorApplication.delayCall += () => Execute(options);
+            NextUpdate.Run(() => Execute(options));
             return "Build started for " + target + " into " + full + ". The Editor is busy until it finishes: call get_build_report afterwards.";
         }
 
         static void Execute(BuildPlayerOptions options)
         {
+            Debug.Assert(options.scenes != null && options.scenes.Length > 0, "a build has scenes");
+            Debug.Assert(!string.IsNullOrEmpty(options.locationPathName), "a build has an output path");
             var started = DateTime.Now;
             try
             {

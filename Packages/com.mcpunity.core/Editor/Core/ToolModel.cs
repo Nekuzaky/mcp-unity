@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -100,6 +101,8 @@ namespace McpUnity
 
         public Dictionary<string, object> InputSchema()
         {
+            Debug.Assert(Params != null, "a tool has a parameter list");
+            Debug.Assert(!string.IsNullOrEmpty(Name), "a tool has a name");
             var props = new Dictionary<string, object>();
             var required = new List<object>();
             foreach (var p in Params)
@@ -116,6 +119,8 @@ namespace McpUnity
 
         public Dictionary<string, object> Describe()
         {
+            Debug.Assert(Params != null, "a tool has a parameter list");
+            Debug.Assert(!string.IsNullOrEmpty(Name), "a tool has a name");
             return new Dictionary<string, object>
             {
                 { "name", Name },

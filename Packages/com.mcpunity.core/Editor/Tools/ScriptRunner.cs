@@ -12,6 +12,7 @@ using UnityEngine;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine.Assemblies;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -77,6 +78,8 @@ namespace McpUnity
 
         static string Wrap(string code, List<string> usings)
         {
+            Debug.Assert(code != null, "script code is required");
+            Debug.Assert(usings != null, "a namespace list is required");
             var sb = new StringBuilder();
             sb.AppendLine("using System;");
             sb.AppendLine("using System.Collections.Generic;");
@@ -100,6 +103,8 @@ namespace McpUnity
 
         static string ResponseFile(string source, string output)
         {
+            Debug.Assert(!string.IsNullOrEmpty(source), "a source path is required");
+            Debug.Assert(!string.IsNullOrEmpty(output), "an output path is required");
             var sb = new StringBuilder();
             sb.AppendLine("-nologo");
             sb.AppendLine("-noconfig");
@@ -127,6 +132,7 @@ namespace McpUnity
 
         static List<string> ReferencePaths()
         {
+            Debug.Assert(Application.isEditor, "references come from the Editor's loaded assemblies");
             var paths = new List<string>();
 #if UNITY_6000_7_OR_NEWER
             foreach (var assembly in CurrentAssemblies.GetLoadedAssemblies())
@@ -142,6 +148,7 @@ namespace McpUnity
                 paths.Add(assembly.Location);
             }
 #endif
+            Debug.Assert(paths.Count > 0, "at least the core assemblies are loaded");
             return paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
@@ -169,7 +176,8 @@ namespace McpUnity
                 var stderr = process.StandardError.ReadToEndAsync();
                 if (!process.WaitForExit(CompileTimeoutMilliseconds))
                 {
-                    try { process.Kill(); } catch (Exception) { }
+                    try { process.Kill(); }
+                    catch (Exception e) { McpLog.Expected("compiler kill", e); }
                     throw new McpToolException("The compiler did not finish in time.");
                 }
                 var text = stdout.Result + stderr.Result;
@@ -217,71 +225,13 @@ namespace McpUnity
                 if (File.Exists(candidate)) { host = candidate; break; }
             compilerHost = host ?? "dotnet";
             compilerDll = dll;
+            Debug.Assert(File.Exists(compilerDll), "the compiler was located");
         }
 
         static void TryDelete(string path)
         {
-            try { if (File.Exists(path)) File.Delete(path); } catch (Exception) { }
-        }
-    }
-
-    static class Describer
-    {
-        const int MaxDepth = 4;
-        const int MaxItems = 100;
-
-        public static object Describe(object value, int depth = 0)
-        {
-            switch (value)
-            {
-                case null: return null;
-                case string _:
-                case bool _:
-                case int _:
-                case long _:
-                case float _:
-                case double _:
-                case short _:
-                case byte _:
-                case uint _:
-                    return value;
-                case Enum e: return e.ToString();
-                case Vector2 v: return Values.Arr(v);
-                case Vector3 v: return Values.Arr(v);
-                case Vector4 v: return Values.Arr(v);
-                case Quaternion q: return Values.Arr(q);
-                case Color c: return Values.Arr(c);
-                case GameObject go: return new Dictionary<string, object> { { "gameobject", Targets.PathOf(go) }, { "id", Targets.IdOf(go) } };
-                case Component comp: return new Dictionary<string, object> { { "component", comp.GetType().Name }, { "on", Targets.PathOf(comp.gameObject) } };
-                case UnityEngine.Object obj:
-                {
-                    var path = AssetDatabase.GetAssetPath(obj);
-                    return new Dictionary<string, object> { { "object", obj.name }, { "type", obj.GetType().Name }, { "asset", string.IsNullOrEmpty(path) ? null : path } };
-                }
-            }
-
-            if (depth >= MaxDepth) return value.ToString();
-            if (value is System.Collections.IDictionary dict)
-            {
-                var map = new Dictionary<string, object>();
-                foreach (System.Collections.DictionaryEntry entry in dict)
-                {
-                    if (map.Count >= MaxItems) break;
-                    map[Convert.ToString(entry.Key)] = Describe(entry.Value, depth + 1);
-                }
-                return map;
-            }
-            if (value is System.Collections.IEnumerable list)
-            {
-                var items = new List<object>();
-                foreach (var item in list)
-                {
-                    if (items.Count >= MaxItems) { items.Add("..."); break; }
-                    items.Add(Describe(item, depth + 1));
-                }
-                return items;
-            }
-            return value.ToString();
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch (Exception e) { McpLog.Expected("script cleanup", e); }
         }
     }
 }

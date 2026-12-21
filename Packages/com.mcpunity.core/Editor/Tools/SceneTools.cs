@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -17,6 +18,7 @@ namespace McpUnity
         [McpParam("max_nodes", "integer", "Stop after this many objects (default 300).")]
         static object GetHierarchy(ToolArgs a)
         {
+            Debug.Assert(a != null, "tool arguments are required");
             var depth = Mathf.Clamp(a.Int("depth", 3), 0, 32);
             var comps = a.Bool("include_components");
             var budget = new[] { Mathf.Clamp(a.Int("max_nodes", 300), 1, 5000) };
@@ -40,21 +42,48 @@ namespace McpUnity
             return new Dictionary<string, object> { { "nodes", nodes }, { "truncated", budget[0] <= 0 } };
         }
 
-        static Dictionary<string, object> Node(GameObject go, int depth, bool comps, int[] budget)
+        sealed class TreeWork
         {
-            budget[0]--;
-            var d = Targets.Describe(go, comps);
-            var count = go.transform.childCount;
-            if (count == 0) return d;
-            if (depth <= 0 || budget[0] <= 0) { d["children_count"] = count; return d; }
-            var children = new List<object>();
-            foreach (Transform child in go.transform)
+            public GameObject Go;
+            public List<object> Into;
+            public int Depth;
+        }
+
+        static Dictionary<string, object> Node(GameObject root, int depth, bool comps, int[] budget)
+        {
+            Debug.Assert(root != null, "a hierarchy node needs an object");
+            Debug.Assert(budget != null && budget.Length == 1 && budget[0] > 0, "the node budget must be positive");
+            var roots = new List<object>();
+            var pending = new Stack<TreeWork>();
+            pending.Push(new TreeWork { Go = root, Into = roots, Depth = depth });
+            while (pending.Count > 0)
             {
-                if (budget[0] <= 0) break;
-                children.Add(Node(child.gameObject, depth - 1, comps, budget));
+                var work = pending.Pop();
+                if (budget[0] <= 0) continue;
+                budget[0]--;
+                var node = Targets.Describe(work.Go, comps);
+                work.Into.Add(node);
+                ExpandNode(work, node, comps, budget, pending);
             }
-            d["children"] = children;
-            return d;
+            return (Dictionary<string, object>)roots[0];
+        }
+
+        static void ExpandNode(TreeWork work, Dictionary<string, object> node, bool comps, int[] budget, Stack<TreeWork> pending)
+        {
+            Debug.Assert(node != null, "expanding needs a node");
+            Debug.Assert(pending != null, "expanding needs the work stack");
+            var transform = work.Go.transform;
+            var count = transform.childCount;
+            if (count == 0) return;
+            if (work.Depth <= 0 || budget[0] <= 0)
+            {
+                node["children_count"] = count;
+                return;
+            }
+            var children = new List<object>();
+            node["children"] = children;
+            for (var i = count - 1; i >= 0; i--)
+                pending.Push(new TreeWork { Go = transform.GetChild(i).gameObject, Into = children, Depth = work.Depth - 1 });
         }
 
         [McpTool("find_gameobjects", "Find GameObjects in the open scenes by name, tag or component type.", ReadOnly = true)]
@@ -69,6 +98,8 @@ namespace McpUnity
             var tag = a.Str("tag");
             var type = a.Has("component") ? Targets.ComponentType(a.Str("component")) : null;
             var limit = Mathf.Clamp(a.Int("limit", 50), 1, 1000);
+            Debug.Assert(limit >= 1 && limit <= 1000, "limit was clamped");
+            Debug.Assert(a != null, "tool arguments are required");
 
             var results = new List<object>();
             foreach (var go in Targets.AllObjects(!a.Bool("active_only")))
@@ -217,6 +248,8 @@ namespace McpUnity
         [McpTool("list_scenes", "List the open scenes and the scenes in the build settings.", ReadOnly = true)]
         static object ListScenes(ToolArgs a)
         {
+            Debug.Assert(a != null, "tool arguments are required");
+            Debug.Assert(SceneManager.sceneCount >= 0, "the scene count is never negative");
             var open = new List<object>();
             for (var i = 0; i < SceneManager.sceneCount; i++)
             {

@@ -26,4 +26,6 @@ First release.
 - Automatic port: when a port is taken, for instance by another open Unity project, the server listens on the next free one and remembers it.
 - A cube-with-a-port logo, in the window, the Scene overlay and the docs.
 - Compiles without a single warning on Unity 6.7, including the new assembly-loading analyzer rules, with the previous code paths kept for older Unity versions.
-- 83 Edit Mode tests and a CI workflow for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
+- Written to Gerard Holzmann's *Power of Ten* rules and checked by `docs/brand/check_rules.py` in CI: no recursion (the JSON reader and writer, scene and hierarchy walks, property writes, result description and folder creation all use explicit stacks), every loop bounded, no function over 60 lines, at least two checks per function (average above two), and no swallowed error: failures that used to be ignored are counted and reported through `McpLog` and `get_editor_state`.
+- The server starts again by itself after a script reload even when the Editor is idle: the start is queued on the next editor update with `NextUpdate.Run`, because Unity does not reliably run `EditorApplication.delayCall` then.
+- 99 Edit Mode tests and a CI workflow for Unity 2022.3, 6000.0, 6000.3 and 6000.5.

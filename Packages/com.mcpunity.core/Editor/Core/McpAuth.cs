@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -35,6 +36,8 @@ namespace McpUnity
 
         public static bool IsLoopbackHost(string hostHeader)
         {
+            Debug.Assert(hostHeader == null || hostHeader.Length < 4096, "host headers are small");
+            Debug.Assert(hostHeader == null || hostHeader.IndexOf('\r') < 0, "header values carry no line breaks");
             if (string.IsNullOrEmpty(hostHeader)) return false;
             var host = hostHeader.Trim().ToLowerInvariant();
             if (host.StartsWith("["))

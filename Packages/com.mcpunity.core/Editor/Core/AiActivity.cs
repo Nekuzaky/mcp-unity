@@ -6,6 +6,7 @@ using UnityEngine;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -69,6 +70,8 @@ namespace McpUnity
 
         public static void Touch(UnityEngine.Object target)
         {
+            Debug.Assert(depth >= 0, "call depth is never negative");
+            Debug.Assert(MarkList.Count <= MaxMarks + 1, "the mark list stays bounded");
             if (!Enabled || depth == 0 || target == null) return;
             var go = target as GameObject;
             if (go == null && target is Component component) go = component.gameObject;

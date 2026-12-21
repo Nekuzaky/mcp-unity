@@ -8,6 +8,7 @@ using UnityEngine;
 #if UNITY_6000_7_OR_NEWER
 using Unity.Scripting.LifecycleManagement;
 #endif
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -56,7 +57,7 @@ namespace McpUnity
                 if (!File.Exists(ResultPath)) return;
                 if (Json.Parse(File.ReadAllText(ResultPath)) is Dictionary<string, object> state && Convert.ToString(state["state"]) == "running") Attach();
             }
-            catch (Exception) { }
+            catch (Exception e) { McpLog.Warn("reattach test callbacks", e); }
         }
 
         static void Attach()
@@ -80,6 +81,8 @@ namespace McpUnity
 
             public void TestFinished(ITestResultAdaptor result)
             {
+                Debug.Assert(result != null, "a test result is required");
+                Debug.Assert(result.FullName != null, "tests have names");
                 if (result.HasChildren || result.TestStatus != TestStatus.Failed) return;
                 try
                 {
@@ -89,11 +92,13 @@ namespace McpUnity
                     failures.Add(new Dictionary<string, object> { { "test", result.FullName }, { "message", message.Length > 400 ? message.Substring(0, 400) : message } });
                     Write(state);
                 }
-                catch (Exception) { }
+                catch (Exception e) { McpLog.Warn("record a failed test", e); }
             }
 
             public void RunFinished(ITestResultAdaptor result)
             {
+                Debug.Assert(result != null, "a run result is required");
+                Debug.Assert(result.PassCount >= 0, "pass count is never negative");
                 try
                 {
                     var state = File.Exists(ResultPath) ? Json.Parse(File.ReadAllText(ResultPath)) as Dictionary<string, object> : new Dictionary<string, object>();
@@ -107,7 +112,7 @@ namespace McpUnity
                     state["finished"] = DateTime.Now.ToString("s");
                     Write(state);
                 }
-                catch (Exception) { }
+                catch (Exception e) { McpLog.Warn("record the test run result", e); }
             }
         }
     }

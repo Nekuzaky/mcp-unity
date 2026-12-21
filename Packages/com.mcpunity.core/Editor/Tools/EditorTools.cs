@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Debug = UnityEngine.Debug;
 
 namespace McpUnity
 {
@@ -14,6 +15,8 @@ namespace McpUnity
         [McpTool("get_editor_state", "Report Unity version, project, play and compile state, active scene and selection. Call this when a request fails or after writing scripts.", ReadOnly = true)]
         static object GetEditorState(ToolArgs a)
         {
+            Debug.Assert(a != null, "tool arguments are required");
+            Debug.Assert(McpInfo.Version != null, "the server version is known");
             var scene = SceneManager.GetActiveScene();
             return new Dictionary<string, object>
             {
@@ -27,7 +30,9 @@ namespace McpUnity
                 { "updating_assets", EditorApplication.isUpdating },
                 { "active_scene", new Dictionary<string, object> { { "name", scene.name }, { "path", scene.path }, { "dirty", scene.isDirty } } },
                 { "selection", Selection.gameObjects.Select(g => Targets.PathOf(g)).ToList() },
-                { "server_version", McpInfo.Version }
+                { "server_version", McpInfo.Version },
+                { "ignored_errors", McpLog.IgnoredCount },
+                { "last_issue", McpLog.LastIssue }
             };
         }
 
@@ -54,6 +59,8 @@ namespace McpUnity
         [McpParam("include_stack", "boolean", "Include stack traces (default false).")]
         static object GetConsoleLogs(ToolArgs a)
         {
+            Debug.Assert(a != null, "tool arguments are required");
+            Debug.Assert(ConsoleBuffer.Snapshot() != null, "the console buffer exists");
             var level = a.Str("level", "all").ToLowerInvariant();
             var contains = a.Str("contains");
             var stacks = a.Bool("include_stack");
@@ -136,6 +143,8 @@ namespace McpUnity
         {
             var width = Mathf.Clamp(a.Int("width", 960), 64, 2048);
             var height = Mathf.Clamp(a.Int("height", 540), 64, 2048);
+            Debug.Assert(width >= 64 && width <= 2048, "width was clamped");
+            Debug.Assert(a != null, "tool arguments are required");
             var camera = PickCamera(a.Str("source", "game"));
 
             var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);

@@ -23,7 +23,19 @@ namespace McpUnity
         void DrawDashboard()
         {
             var server = McpServer.Instance;
+            DrawHeroCard(server);
+            DrawServerError(server);
+            var calls = McpBootstrap.RecentCalls();
+            DrawStatsRow(server, calls);
+            DrawLiveCard();
+            DrawActivityCard(calls);
+            DrawAccessCard();
+            DrawSettingsCard(server);
+            DrawEditorCard();
+        }
 
+        void DrawHeroCard(McpServer server)
+        {
             BeginCard();
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical();
@@ -54,7 +66,10 @@ namespace McpUnity
             CopyButton("url", Url(), 92f);
             GUILayout.EndHorizontal();
             EndCard();
+        }
 
+        void DrawServerError(McpServer server)
+        {
             if (!string.IsNullOrEmpty(server.LastError))
             {
                 BeginCard(styleWarnCard);
@@ -63,8 +78,10 @@ namespace McpUnity
                 GUILayout.Label("Another program or Unity project probably uses this port. Change it below, then press Start.", styleDim);
                 EndCard();
             }
+        }
 
-            var calls = McpBootstrap.RecentCalls();
+        void DrawStatsRow(McpServer server, CallRecord[] calls)
+        {
             var average = calls.Length == 0 ? 0 : (int)calls.Average(c => c.Milliseconds);
             GUILayout.BeginHorizontal();
             Stat("arrow-left-right", "Requests", server.RequestCount.ToString());
@@ -76,17 +93,19 @@ namespace McpUnity
             Stat("lightning-charge-fill", "Avg time", average + " ms");
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
+        }
 
-            DrawLiveCard();
-
+        void DrawActivityCard(CallRecord[] calls)
+        {
             BeginCard();
             IconLabel("bar-chart-fill", "Activity, last 2 minutes", styleH2, AccentLight);
             GUILayout.Space(8);
             DrawActivityGraph(calls, 54f);
             EndCard();
+        }
 
-            DrawAccessCard();
-
+        void DrawSettingsCard(McpServer server)
+        {
             BeginCard();
             EditorGUI.BeginChangeCheck();
             var auto = Switch(McpSettings.AutoStart, "rocket-takeoff-fill", "Start with the Editor", "Launch the server whenever this project opens.");
@@ -111,7 +130,10 @@ namespace McpUnity
             GUILayout.Label(valid ? "1024 to 65535" : "Use a port from 1024 to 65535", styleDim);
             GUILayout.EndHorizontal();
             EndCard();
+        }
 
+        void DrawEditorCard()
+        {
             BeginCard(styleCardTight);
             IconLabel("controller", "Editor", styleH2, AccentLight);
             GUILayout.Space(4);

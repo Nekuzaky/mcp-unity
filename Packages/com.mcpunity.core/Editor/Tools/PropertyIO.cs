@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
 namespace McpUnity
@@ -13,6 +14,8 @@ namespace McpUnity
 
         public static List<object> Dump(SerializedObject so, string prefix, int limit)
         {
+            Debug.Assert(so != null, "a serialized object is required");
+            Debug.Assert(limit > 0, "the row limit is positive");
             var rows = new List<object>();
             var p = so.GetIterator();
             var enter = true;
@@ -46,6 +49,8 @@ namespace McpUnity
 
         public static object Read(SerializedProperty p)
         {
+            Debug.Assert(p != null, "a property is required");
+            Debug.Assert(p.serializedObject != null, "the property belongs to a serialized object");
             switch (p.propertyType)
             {
                 case SerializedPropertyType.Integer: return p.longValue;
@@ -83,14 +88,23 @@ namespace McpUnity
 
         public static void Write(SerializedProperty p, object value)
         {
-            if (p.isArray && p.propertyType == SerializedPropertyType.Generic)
-            {
-                if (!(value is List<object> list)) throw new McpToolException("'" + p.propertyPath + "' is an array: pass a JSON array.");
-                p.arraySize = list.Count;
-                for (var i = 0; i < list.Count; i++) Write(p.GetArrayElementAtIndex(i), list[i]);
-                return;
-            }
+            Debug.Assert(p != null, "a property is required");
+            if (p.isArray && p.propertyType == SerializedPropertyType.Generic) WriteArray(p, value);
+            else WriteSingle(p, value);
+        }
 
+        static void WriteArray(SerializedProperty p, object value)
+        {
+            Debug.Assert(p.isArray, "WriteArray expects an array property");
+            if (!(value is List<object> list)) throw new McpToolException("'" + p.propertyPath + "' is an array: pass a JSON array.");
+            p.arraySize = list.Count;
+            for (var i = 0; i < list.Count; i++) WriteSingle(p.GetArrayElementAtIndex(i), list[i]);
+            Debug.Assert(p.arraySize == list.Count, "the array has the requested size");
+        }
+
+        static void WriteSingle(SerializedProperty p, object value)
+        {
+            Debug.Assert(p != null, "a property is required");
             switch (p.propertyType)
             {
                 case SerializedPropertyType.Integer: p.longValue = (long)Math.Round(Number(value, p)); break;
@@ -163,6 +177,7 @@ namespace McpUnity
 
         static int Mask(object v, SerializedProperty p)
         {
+            Debug.Assert(p != null, "a property is required");
             if (v is double d) return (int)d;
             IEnumerable<string> names = v is List<object> list ? list.Select(x => Convert.ToString(x)) : new[] { Convert.ToString(v) };
             var mask = 0;
