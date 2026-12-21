@@ -1,0 +1,51 @@
+name: Bug report
+description: A tool misbehaves, the server will not start, or a client cannot connect.
+labels: [bug]
+body:
+  - type: input
+    id: unity
+    attributes:
+      label: Unity version
+      placeholder: e.g. 6000.3.13f1
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: MCP Unity version
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: MCP client
+      options: [Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Editor platform
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: What you asked and what happened
+      description: Paste the tool call and its result if you have them (the Recent calls list in Tools → MCP Unity → Server shows them).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Editor log
+      description: Anything from the Console starting with [MCP Unity].
+      render: text

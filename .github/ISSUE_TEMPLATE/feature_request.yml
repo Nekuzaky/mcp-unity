@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a new tool, client integration or safety option.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to get your AI to do?
+      description: Describe the task first, then the tool you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: tool
+    attributes:
+      label: Proposed tool
+      description: Name, arguments and what it returns.
+      render: csharp
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround
+      description: For example a custom [McpTool] in your project, or execute_menu_item.

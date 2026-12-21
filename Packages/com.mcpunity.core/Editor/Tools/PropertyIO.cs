@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace McpUnity
+{
+    public static class PropertyIO
+    {
+        const int ArrayPreview = 16;
+
+        public static List<object> Dump(SerializedObject so, string prefix, int limit)
+        {
+            var rows = new List<object>();
+            var p = so.GetIterator();
+            var enter = true;
+            while (p.NextVisible(enter) && rows.Count < limit)
+            {
+                enter = true;
+                if (p.propertyPath == "m_Script") continue;
+                if (prefix != null && !p.propertyPath.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                var type = p.propertyType;
+                if (type == SerializedPropertyType.Generic && !p.isArray) continue;
+                if (type == SerializedPropertyType.Generic && p.isArray)
+                {
+                    rows.Add(Row(p, "array", p.arraySize));
+                    if (p.arraySize > ArrayPreview) enter = false;
+                    continue;
+                }
+                rows.Add(Row(p, TypeName(p), Read(p)));
+            }
+            return rows;
+        }
+
+        static Dictionary<string, object> Row(SerializedProperty p, string type, object value)
+        {
+            return new Dictionary<string, object> { { "path", p.propertyPath }, { "type", type }, { "value", value } };
+        }
+
+        static string TypeName(SerializedProperty p)
+        {
+            return p.propertyType.ToString().ToLowerInvariant();
+        }
+
+        public static object Read(SerializedProperty p)
+        {
+            switch (p.propertyType)
+            {
+                case SerializedPropertyType.Integer: return p.longValue;
+                case SerializedPropertyType.Boolean: return p.boolValue;
+                case SerializedPropertyType.Float: return p.floatValue;
+                case SerializedPropertyType.String: return p.stringValue;
+                case SerializedPropertyType.Color: return Values.Arr(p.colorValue);
+                case SerializedPropertyType.ObjectReference: return Reference(p.objectReferenceValue);
+                case SerializedPropertyType.LayerMask: return p.intValue;
+                case SerializedPropertyType.Enum: return p.enumValueIndex >= 0 && p.enumValueIndex < p.enumNames.Length ? p.enumNames[p.enumValueIndex] : p.enumValueIndex.ToString();
+                case SerializedPropertyType.Vector2: return Values.Arr(p.vector2Value);
+                case SerializedPropertyType.Vector3: return Values.Arr(p.vector3Value);
+                case SerializedPropertyType.Vector4: return Values.Arr(p.vector4Value);
+                case SerializedPropertyType.Quaternion: return Values.Arr(p.quaternionValue);
+                case SerializedPropertyType.Rect: { var r = p.rectValue; return new[] { r.x, r.y, r.width, r.height }; }
+                case SerializedPropertyType.Vector2Int: { var v = p.vector2IntValue; return new[] { v.x, v.y }; }
+                case SerializedPropertyType.Vector3Int: { var v = p.vector3IntValue; return new[] { v.x, v.y, v.z }; }
+                case SerializedPropertyType.ArraySize: return p.intValue;
+                case SerializedPropertyType.Character: return ((char)p.intValue).ToString();
+                case SerializedPropertyType.AnimationCurve: return "<AnimationCurve>";
+                case SerializedPropertyType.Gradient: return "<Gradient>";
+                default: return "<" + p.propertyType + ">";
+            }
+        }
+
+        static object Reference(Object obj)
+        {
+            if (obj == null) return null;
+            var path = AssetDatabase.GetAssetPath(obj);
+            if (!string.IsNullOrEmpty(path)) return path;
+            if (obj is GameObject go) return Targets.PathOf(go);
+            if (obj is Component c) return Targets.PathOf(c.gameObject) + " (" + c.GetType().Name + ")";
+            return obj.name;
+        }
+
+        public static void Write(SerializedProperty p, object value)
+        {
+            if (p.isArray && p.propertyType == SerializedPropertyType.Generic)
+            {
+                if (!(value is List<object> list)) throw new McpToolException("'" + p.propertyPath + "' is an array: pass a JSON array.");
+                p.arraySize = list.Count;
+                for (var i = 0; i < list.Count; i++) Write(p.GetArrayElementAtIndex(i), list[i]);
+                return;
+            }
+
+            switch (p.propertyType)
+            {
+                case SerializedPropertyType.Integer: p.longValue = (long)Math.Round(Number(value, p)); break;
+                case SerializedPropertyType.ArraySize: p.intValue = (int)Math.Round(Number(value, p)); break;
+                case SerializedPropertyType.Boolean: p.boolValue = Bool(value, p); break;
+                case SerializedPropertyType.Float: p.floatValue = (float)Number(value, p); break;
+                case SerializedPropertyType.String: p.stringValue = value == null ? string.Empty : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture); break;
+                case SerializedPropertyType.Color: p.colorValue = Values.ToColor(value, p.propertyPath); break;
+                case SerializedPropertyType.Enum: p.enumValueIndex = EnumIndex(p, value); break;
+                case SerializedPropertyType.LayerMask: p.intValue = Mask(value, p); break;
+                case SerializedPropertyType.Vector2: { var l = Floats(value, 2, p); p.vector2Value = new Vector2(l[0], l[1]); break; }
+                case SerializedPropertyType.Vector3: { var l = Floats(value, 3, p); p.vector3Value = new Vector3(l[0], l[1], l[2]); break; }
+                case SerializedPropertyType.Vector4: { var l = Floats(value, 4, p); p.vector4Value = new Vector4(l[0], l[1], l[2], l[3]); break; }
+                case SerializedPropertyType.Vector2Int: { var l = Floats(value, 2, p); p.vector2IntValue = new Vector2Int((int)l[0], (int)l[1]); break; }
+                case SerializedPropertyType.Vector3Int: { var l = Floats(value, 3, p); p.vector3IntValue = new Vector3Int((int)l[0], (int)l[1], (int)l[2]); break; }
+                case SerializedPropertyType.Rect: { var l = Floats(value, 4, p); p.rectValue = new Rect(l[0], l[1], l[2], l[3]); break; }
+                case SerializedPropertyType.Quaternion: p.quaternionValue = ToQuaternion(value, p); break;
+                case SerializedPropertyType.ObjectReference: p.objectReferenceValue = ResolveReference(p, value); break;
+                default: throw new McpToolException("Properties of type " + p.propertyType + " cannot be set through MCP: " + p.propertyPath);
+            }
+        }
+
+        static double Number(object v, SerializedProperty p)
+        {
+            if (v is double d) return d;
+            if (v is bool b) return b ? 1 : 0;
+            if (v is string s && double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)) return parsed;
+            throw new McpToolException("'" + p.propertyPath + "' expects a number.");
+        }
+
+        static bool Bool(object v, SerializedProperty p)
+        {
+            if (v is bool b) return b;
+            if (v is double d) return d != 0;
+            if (v is string s) return s.Equals("true", StringComparison.OrdinalIgnoreCase);
+            throw new McpToolException("'" + p.propertyPath + "' expects true or false.");
+        }
+
+        static float[] Floats(object v, int count, SerializedProperty p)
+        {
+            if (v is List<object> list && list.Count == count) return list.Select(x => Values.F(x, p.propertyPath)).ToArray();
+            if (v is Dictionary<string, object> d)
+            {
+                var keys = new[] { "x", "y", "z", "w" };
+                if (count == 4 && d.ContainsKey("width")) keys = new[] { "x", "y", "width", "height" };
+                return keys.Take(count).Select(k => d.TryGetValue(k, out var x) ? Values.F(x, p.propertyPath) : 0f).ToArray();
+            }
+            throw new McpToolException("'" + p.propertyPath + "' expects an array of " + count + " numbers.");
+        }
+
+        static Quaternion ToQuaternion(object v, SerializedProperty p)
+        {
+            if (v is List<object> list && list.Count == 3) return Quaternion.Euler(Values.F(list[0], p.propertyPath), Values.F(list[1], p.propertyPath), Values.F(list[2], p.propertyPath));
+            var l = Floats(v, 4, p);
+            return new Quaternion(l[0], l[1], l[2], l[3]);
+        }
+
+        static int EnumIndex(SerializedProperty p, object v)
+        {
+            if (v is double d) return (int)d;
+            var name = Convert.ToString(v);
+            var names = p.enumNames;
+            for (var i = 0; i < names.Length; i++)
+                if (string.Equals(names[i], name, StringComparison.OrdinalIgnoreCase)) return i;
+            var display = p.enumDisplayNames;
+            for (var i = 0; i < display.Length; i++)
+                if (string.Equals(display[i], name, StringComparison.OrdinalIgnoreCase)) return i;
+            throw new McpToolException("'" + name + "' is not a value of " + p.propertyPath + ". Valid: " + string.Join(", ", names));
+        }
+
+        static int Mask(object v, SerializedProperty p)
+        {
+            if (v is double d) return (int)d;
+            IEnumerable<string> names = v is List<object> list ? list.Select(x => Convert.ToString(x)) : new[] { Convert.ToString(v) };
+            var mask = 0;
+            foreach (var n in names)
+            {
+                var layer = LayerMask.NameToLayer(n);
+                if (layer < 0) throw new McpToolException("Unknown layer '" + n + "' for " + p.propertyPath);
+                mask |= 1 << layer;
+            }
+            return mask;
+        }
+
+        static Object ResolveReference(SerializedProperty p, object value)
+        {
+            if (value == null) return null;
+            var reference = Convert.ToString(value);
+            if (string.IsNullOrEmpty(reference)) return null;
+
+            Object found;
+            if (AssetPaths.LooksLikeAssetPath(reference))
+            {
+                found = AssetDatabase.LoadMainAssetAtPath(AssetPaths.Normalize(reference));
+                if (found == null) throw new McpToolException("Asset not found: " + reference);
+            }
+            else
+            {
+                found = Targets.Require(reference);
+            }
+
+            var expected = ExpectedTypeName(p);
+            if (found is GameObject go && expected != null && expected != "GameObject" && expected != "Object")
+            {
+                var type = Targets.ComponentType(expected);
+                var component = go.GetComponent(type);
+                if (component == null) throw new McpToolException(go.name + " has no " + expected + " for " + p.propertyPath);
+                return component;
+            }
+            return found;
+        }
+
+        static string ExpectedTypeName(SerializedProperty p)
+        {
+            var t = p.type;
+            if (t == null || !t.StartsWith("PPtr<$", StringComparison.Ordinal)) return null;
+            return t.Substring(6, t.Length - 7);
+        }
+    }
+}

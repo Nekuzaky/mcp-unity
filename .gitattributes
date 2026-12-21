@@ -1,0 +1,36 @@
+* text=auto
+
+[attr]unity-json        eol=lf linguist-language=json
+[attr]unity-yaml        merge=unityyamlmerge eol=lf linguist-language=yaml
+
+*.cs                    text diff=csharp eol=lf
+*.shader                text
+*.hlsl                  text linguist-language=hlsl
+*.cginc                 text
+*.uss                   text diff=css linguist-language=css
+*.uxml                  text linguist-language=xml linguist-detectable
+*.mjs                   text eol=lf
+*.md                    text
+*.yml                   text eol=lf
+
+*.asmdef                unity-json
+*.asmref                unity-json
+*.inputactions          unity-json
+*.json                  text eol=lf
+
+*.anim                  unity-yaml
+*.asset                 unity-yaml
+*.controller            unity-yaml
+*.mat                   unity-yaml
+*.meta                  unity-yaml
+*.mixer                 unity-yaml
+*.physicMaterial        unity-yaml
+*.prefab                unity-yaml
+*.preset                unity-yaml
+*.unity                 unity-yaml
+
+*.png                   binary
+*.jpg                   binary
+*.gif                   binary
+*.ico                   binary
+*.dll                   binary
