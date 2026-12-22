@@ -155,6 +155,7 @@ namespace McpUnity
             var go = Targets.Require(a.RequireStr("target"));
             var path = Targets.PathOf(go);
             var scene = go.scene;
+            AiActivity.TouchGhost(go);
             Undo.DestroyObjectImmediate(go);
             EditorSceneManager.MarkSceneDirty(scene);
             return "Deleted " + path;

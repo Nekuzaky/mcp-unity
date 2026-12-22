@@ -299,7 +299,10 @@ namespace McpUnity
                 stream.Write(cont, 0, cont.Length);
             }
             var body = ReadBody(stream, carry, length);
-            return body != null && Dispatch(stream, request, body);
+            if (body == null) return false;
+            if (McpAuth.IsJsonRequest(request.Headers)) return Dispatch(stream, request, body);
+            Reply(stream, 415, ErrorBody("Send Content-Type: application/json."), Json200, false);
+            return false;
         }
 
         bool Dispatch(NetworkStream stream, HttpRequest request, byte[] body)
@@ -421,6 +424,7 @@ namespace McpUnity
                 case 405: return "Method Not Allowed";
                 case 411: return "Length Required";
                 case 413: return "Payload Too Large";
+                case 415: return "Unsupported Media Type";
                 default: return "Error";
             }
         }

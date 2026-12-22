@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+### Added
+- Cinematic view of the AI at work in the Scene view: one colour per kind of action, a scan on each new mark, a trail and a cursor following the work, a ghost box where an object was deleted, and a banner with the running tool and the last calls. **Cinematic effects** turns the extras off.
+
+### Changed
+- **Tools → MCP Unity** shows the server state: while it runs, **Start Server** is checked and greyed out; while it is stopped, **Stop Server** is greyed out.
+
+### Fixed
+- The three switches of the Scene view overlay are aligned.
+
+### Security
+- In 0.1.0, a web page served by another program on your computer (any `localhost` port) could run tools without a token. A `POST` must now be sent with `Content-Type: application/json`, otherwise it is refused with 415. Update if you use 0.1.0. The bridge and the documented `curl` command already send this header.
+
 ## [0.1.0] - 2026-12-21
 
 First release.

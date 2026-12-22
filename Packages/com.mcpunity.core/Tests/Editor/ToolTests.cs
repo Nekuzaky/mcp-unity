@@ -477,5 +477,103 @@ namespace McpUnity.Tests
             McpLog.Warn("warn place", error);
             Assert.AreEqual(before + 2, McpLog.IgnoredCount);
         }
+
+        [TestCase("create_gameobject", AiActivity.Kind.Create)]
+        [TestCase("instantiate_prefab", AiActivity.Kind.Create)]
+        [TestCase("add_component", AiActivity.Kind.Create)]
+        [TestCase("set_transform", AiActivity.Kind.Edit)]
+        [TestCase("set_parent", AiActivity.Kind.Edit)]
+        [TestCase("set_properties", AiActivity.Kind.Property)]
+        [TestCase("delete_gameobject", AiActivity.Kind.Delete)]
+        [TestCase("remove_component", AiActivity.Kind.Delete)]
+        [TestCase("get_hierarchy", AiActivity.Kind.Other)]
+        public void ToolsAreGroupedByKindOfAction(string tool, AiActivity.Kind expected)
+        {
+            Assert.AreEqual(expected, AiActivity.KindOf(tool));
+        }
+
+        [Test]
+        public void CreatingAnObjectFeedsTheMarkTheTrailAndTheTicker()
+        {
+            AiActivity.Enabled = true;
+            AiActivity.Prune();
+            Run("create_gameobject", "{\"name\":\"Beam\",\"primitive\":\"Cube\",\"position\":[3,0,0]}");
+
+            var mark = AiActivity.Marks.Last(m => !m.Ghost && m.Name == "Beam");
+            Assert.AreEqual(AiActivity.Kind.Create, mark.Kind);
+
+            var item = AiActivity.Feed.Last();
+            Assert.AreEqual("create_gameobject", item.Tool);
+            Assert.AreEqual("Beam", item.Target);
+
+            var point = AiActivity.Trail.Last();
+            Assert.AreEqual(AiActivity.Kind.Create, point.Kind);
+            Assert.Less(Vector3.Distance(point.Position, new Vector3(3, 0, 0)), 0.01f);
+        }
+
+        [Test]
+        public void SettingUpANewObjectKeepsItMarkedAsNew()
+        {
+            AiActivity.Enabled = true;
+            Run("create_gameobject", "{\"name\":\"Fresh\",\"primitive\":\"Cube\"}");
+            Run("set_properties", "{\"target\":\"Fresh\",\"component\":\"BoxCollider\",\"properties\":{\"m_IsTrigger\":true}}");
+            var mark = AiActivity.Marks.Last(m => !m.Ghost && m.Name == "Fresh");
+            Assert.AreEqual(AiActivity.Kind.Create, mark.Kind);
+            Assert.AreEqual("create_gameobject", mark.Tool);
+            Assert.AreEqual("set_properties", AiActivity.Feed.Last().Tool);
+        }
+
+        [Test]
+        public void TheTrailKeepsTheOrderOfWork()
+        {
+            Run("create_gameobject", "{\"name\":\"First\",\"position\":[0,0,0]}");
+            Run("create_gameobject", "{\"name\":\"Second\",\"position\":[5,0,0]}");
+            var trail = AiActivity.Trail;
+            Assert.GreaterOrEqual(trail.Count, 2);
+            Assert.Less(trail[trail.Count - 2].Time, trail[trail.Count - 1].Time);
+            Assert.Greater(trail[trail.Count - 1].Position.x, trail[trail.Count - 2].Position.x);
+        }
+
+        [Test]
+        public void DeletingLeavesAGhostWhereTheObjectWas()
+        {
+            AiActivity.Enabled = true;
+            Run("create_gameobject", "{\"name\":\"Doomed\",\"primitive\":\"Cube\",\"position\":[0,2,0]}");
+            Run("delete_gameobject", "{\"target\":\"Doomed\"}");
+            Assert.IsNull(GameObject.Find("Doomed"));
+            var ghost = AiActivity.Marks.Last(m => m.Ghost);
+            Assert.AreEqual(AiActivity.Kind.Delete, ghost.Kind);
+            Assert.AreEqual("Doomed", ghost.Name);
+            Assert.IsNull(ghost.Target);
+            Assert.Less(Vector3.Distance(ghost.GhostBounds.center, new Vector3(0, 2, 0)), 0.01f);
+            Assert.AreEqual("delete_gameobject", AiActivity.Feed.Last().Tool);
+        }
+
+        [Test]
+        public void ReadingToolsAppearInTheTickerWithoutMarkingObjects()
+        {
+            var before = AiActivity.Marks.Count;
+            Run("get_hierarchy");
+            Assert.AreEqual("get_hierarchy", AiActivity.Feed.Last().Tool);
+            Assert.AreEqual(AiActivity.Kind.Other, AiActivity.Feed.Last().Kind);
+            Assert.AreEqual(before, AiActivity.Marks.Count);
+        }
+
+        [Test]
+        public void TheCinematicSettingReachesTheActivityState()
+        {
+            var previous = McpSettings.CinematicAi;
+            try
+            {
+                McpSettings.CinematicAi = false;
+                Assert.IsFalse(AiActivity.Cinematic);
+                McpSettings.CinematicAi = true;
+                Assert.IsTrue(AiActivity.Cinematic);
+            }
+            finally
+            {
+                McpSettings.CinematicAi = previous;
+            }
+        }
     }
 }

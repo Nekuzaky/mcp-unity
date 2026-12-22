@@ -26,6 +26,15 @@ namespace McpUnity
             return Deny(401, "Missing or invalid token.");
         }
 
+        public static bool IsJsonRequest(IDictionary<string, string> headers)
+        {
+            Debug.Assert(headers != null, "a request has headers");
+            if (!headers.TryGetValue("content-type", out var value) || value == null) return false;
+            var end = value.IndexOf(';');
+            var media = end >= 0 ? value.Substring(0, end) : value;
+            return media.Trim().Equals("application/json", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool IsLocal(IDictionary<string, string> headers)
         {
             if (headers.ContainsKey("x-forwarded-for") || headers.ContainsKey("x-forwarded-host") || headers.ContainsKey("forwarded"))

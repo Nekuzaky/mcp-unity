@@ -65,6 +65,25 @@ namespace McpUnity.Tests
             var forwarded = Headers("host", "127.0.0.1:8090", "x-forwarded-for", "203.0.113.9");
             Assert.IsFalse(McpAuth.Check(forwarded, string.Empty, "secret").Allowed);
         }
+
+        [TestCase("application/json", true)]
+        [TestCase("Application/JSON; charset=utf-8", true)]
+        [TestCase("text/plain", false)]
+        [TestCase("text/plain;charset=UTF-8", false)]
+        [TestCase("text/plain; application/json", false)]
+        [TestCase("application/x-www-form-urlencoded", false)]
+        [TestCase("multipart/form-data; boundary=x", false)]
+        [TestCase("", false)]
+        public void OnlyJsonCountsAsJson(string contentType, bool expected)
+        {
+            Assert.AreEqual(expected, McpAuth.IsJsonRequest(Headers("content-type", contentType)));
+        }
+
+        [Test]
+        public void AMissingContentTypeIsNotJson()
+        {
+            Assert.IsFalse(McpAuth.IsJsonRequest(Headers("host", "127.0.0.1:8090")));
+        }
     }
 
     public class SettingsThreadingTests
@@ -209,11 +228,32 @@ namespace McpUnity.Tests
             StringAssert.StartsWith("HTTP/1.1 401", Send(request));
         }
 
+        [TestCase("Content-Type: text/plain;charset=UTF-8\r\n")]
+        [TestCase("Content-Type: text/plain\r\n")]
+        [TestCase("")]
+        public void RequestsAWebPageCanSendWithoutPreflightAreRefused(string contentType)
+        {
+            var body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"ping_tool\"}}";
+            var response = Send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: http://localhost:3000\r\n" + contentType +
+                                "Content-Length: " + body.Length + "\r\n\r\n" + body);
+            StringAssert.StartsWith("HTTP/1.1 415", response);
+            StringAssert.DoesNotContain("pong", response);
+        }
+
+        [Test]
+        public void ARefusedBodyIsNeverReadAsASecondRequest()
+        {
+            var hidden = Post("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"ping_tool\"}}");
+            var response = Send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: text/plain\r\nContent-Length: " + hidden.Length + "\r\n\r\n" + hidden);
+            StringAssert.StartsWith("HTTP/1.1 415", response);
+            StringAssert.DoesNotContain("pong", response);
+        }
+
         [Test]
         public void RemoteHostWithTokenIsServed()
         {
             var body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
-            var request = "POST /mcp?token=secret HTTP/1.1\r\nHost: demo.trycloudflare.com\r\nConnection: close\r\nContent-Length: " + body.Length + "\r\n\r\n" + body;
+            var request = "POST /mcp?token=secret HTTP/1.1\r\nHost: demo.trycloudflare.com\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + body.Length + "\r\n\r\n" + body;
             StringAssert.StartsWith("HTTP/1.1 200", Send(request));
         }
 
@@ -232,7 +272,7 @@ namespace McpUnity.Tests
                 client.ReceiveTimeout = 5000;
                 var stream = client.GetStream();
                 var body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
-                var request = Encoding.UTF8.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: " + body.Length + "\r\n\r\n" + body);
+                var request = Encoding.UTF8.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: " + body.Length + "\r\n\r\n" + body);
                 var buffer = new byte[4096];
                 for (var i = 0; i < 3; i++)
                 {

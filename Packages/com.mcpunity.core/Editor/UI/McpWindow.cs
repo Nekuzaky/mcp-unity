@@ -12,6 +12,8 @@ namespace McpUnity
         enum ToolFilter { All, Read, Write, Destructive, Full }
 
         const float MaxContentWidth = 980f;
+        const string StartMenu = "Tools/MCP Unity/Start Server";
+        const string StopMenu = "Tools/MCP Unity/Stop Server";
         const string DocsUrl = "https://github.com/Nekuzaky/mcp-unity/tree/main/docs/wiki";
         const string ChangelogUrl = "https://github.com/Nekuzaky/mcp-unity/blob/main/Packages/com.mcpunity.core/CHANGELOG.md";
         const string IssuesUrl = "https://github.com/Nekuzaky/mcp-unity/issues/new/choose";
@@ -39,11 +41,22 @@ namespace McpUnity
             window.Show();
         }
 
-        [MenuItem("Tools/MCP Unity/Start Server", false, 20)]
+        [MenuItem(StartMenu, false, 20)]
         static void StartFromMenu() { McpBootstrap.StartServer(); }
 
-        [MenuItem("Tools/MCP Unity/Stop Server", false, 21)]
+        [MenuItem(StartMenu, true)]
+        static bool CanStartFromMenu()
+        {
+            var running = McpServer.Instance.Running;
+            Menu.SetChecked(StartMenu, running);
+            return !running;
+        }
+
+        [MenuItem(StopMenu, false, 21)]
         static void StopFromMenu() { McpBootstrap.StopServer(); }
+
+        [MenuItem(StopMenu, true)]
+        static bool CanStopFromMenu() { return McpServer.Instance.Running; }
 
         [MenuItem("Tools/MCP Unity/Documentation", false, 40)]
         static void OpenDocs() { Application.OpenURL(DocsUrl); }

@@ -7,7 +7,8 @@ An MCP client connected to MCP Unity can do what a person at your keyboard can d
 | Protection | How it works |
 | --- | --- |
 | **Loopback only** | The server listens on `127.0.0.1` and `::1`. Other machines on your network cannot connect. |
-| **No browser access** | A request that carries an `Origin` header from anything but `localhost`, `127.0.0.1` or `[::1]` is refused with 403. A web page you visit cannot call the server, including through DNS rebinding: a rebound request carries the attacker's host name, which counts as remote and needs the token. |
+| **No browser access** | A request that carries an `Origin` header from anything but `localhost`, `127.0.0.1` or `[::1]` is refused with 403. DNS rebinding does not help: a rebound request carries the attacker's host name, which counts as remote and needs the token. |
+| **JSON only** | A `POST` must be sent with `Content-Type: application/json`, or it is refused with 415. A web page can only send that to another origin after asking the server first, and the server never agrees. This keeps out pages served by other programs on your computer, which the `Origin` rule lets through. |
 | **Token off the machine** | A request whose `Host` is not loopback, or that carries `X-Forwarded-For`, `X-Forwarded-Host` or `Forwarded` (what tunnels add), is answered only with the token, as `Authorization: Bearer TOKEN` or `?token=TOKEN`. The token is 24 random bytes, compared in constant time, stored in your user preferences (never in the project), and replaced with **New** in the Server window. |
 | **Access levels** | Three levels, set in the Server window and stored per project: **Read-only**, **Standard** (default) and **Full access**. See below. |
 | **Audit log** | Every call is appended to `Library/McpUnity/audit.jsonl` (time, tool, access level, arguments, result, duration), including the calls that were refused. The file rotates at 5 MB and stays out of version control. |

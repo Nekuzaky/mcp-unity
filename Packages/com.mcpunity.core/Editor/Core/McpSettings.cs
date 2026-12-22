@@ -69,6 +69,16 @@ namespace McpUnity
             }
         }
 
+        public static bool CinematicAi
+        {
+            get => EditorPrefs.GetBool(Key("aicine"), true);
+            set
+            {
+                EditorPrefs.SetBool(Key("aicine"), value);
+                AiActivity.Cinematic = value;
+            }
+        }
+
         public static bool FollowAi
         {
             get => EditorPrefs.GetBool(Key("aifollow"), false);

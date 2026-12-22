@@ -219,6 +219,10 @@ namespace McpUnity
             if (EditorGUI.EndChangeCheck()) McpSettings.ShowAiActivity = show;
             Separator();
             EditorGUI.BeginChangeCheck();
+            var cinematic = Switch(McpSettings.CinematicAi, "stars", "Cinematic effects", "Trail, scan and a live HUD in the Scene view.");
+            if (EditorGUI.EndChangeCheck()) McpSettings.CinematicAi = cinematic;
+            Separator();
+            EditorGUI.BeginChangeCheck();
             var follow = Switch(McpSettings.FollowAi, "camera-video-fill", "Follow with the camera", "The Scene view frames each object the AI changes.");
             if (EditorGUI.EndChangeCheck()) McpSettings.FollowAi = follow;
             EndCard();

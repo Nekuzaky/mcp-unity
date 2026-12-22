@@ -4,9 +4,20 @@ Three optional views show what the AI is doing in your project. They work with e
 
 ## In the Scene view
 
-Whatever the AI creates or changes is framed for a few seconds: a blue wire box with corner brackets and a label such as `AI  set_transform`. Fresh changes pulse once, then fade. It helps a lot when the AI builds or rearranges a level: you see where it works, without reading the tool calls.
+Whatever the AI touches lights up for a few seconds. The colour says what happened:
 
-Switch it on or off with **Show the AI at work** in the Dashboard or in the overlay. **Follow with the camera** makes the Scene view frame each object the AI changes, so you can sit back and watch. It is off by default.
+| Colour | Action |
+| --- | --- |
+| Green | a new object or component |
+| Blue | moved, renamed or reparented |
+| Gold | properties changed |
+| Red | deleted: a ghost box shrinks where the object was |
+
+Each mark is a glowing box with corner brackets and a label such as `~ set_transform  Core`. Only the five most recent marks keep their label.
+
+**Cinematic effects** (on by default) add a scan sweeping each new mark, a trail linking the objects in the order the AI worked on them, a cursor that glides to the latest one, and a banner at the top of the view with the running tool and the last calls.
+
+**Show the AI at work** switches everything off. **Follow with the camera** makes the Scene view frame each object the AI changes; it is off by default. All three are in the overlay and in the Graphics tab.
 
 ## The status overlay
 
@@ -15,7 +26,7 @@ The Scene view has an **MCP Unity** overlay (open the overlay menu in the Scene 
 - the logo, whether the server is running and its port;
 - the access level: Read-only, Standard or Full access;
 - what the AI is doing now (`AI working: create_gameobject`), or when its last call was;
-- the two toggles above.
+- the three toggles above.
 
 It is the only feedback you need with the Server window closed. When a client connects, the Console also logs its name once.
 

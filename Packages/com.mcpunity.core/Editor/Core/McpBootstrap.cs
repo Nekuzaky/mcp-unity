@@ -38,6 +38,7 @@ namespace McpUnity
             McpSettings.Load();
             AiActivity.Enabled = McpSettings.ShowAiActivity;
             AiActivity.Follow = McpSettings.FollowAi;
+            AiActivity.Cinematic = McpSettings.CinematicAi;
             GraphicsStats.Hook();
             ConsoleBuffer.Attach();
             var dispatcher = new McpDispatcher(McpServer.EnsureRegistry(), EditorMainThread.Instance)

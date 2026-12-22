@@ -35,13 +35,13 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 - **No Node, no Python, no bridge process.** The server is C# in the Editor and speaks MCP over local HTTP. Claude Code connects to it directly.
 - **45 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo, screenshots and performance stats, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
 - **Every change is an undo step.** A tool call that edits the project is one `Ctrl+Z`, and scenes are marked dirty so you decide when to save.
-- **See the AI work.** Whatever the AI creates or changes lights up in the Scene view with a frame and the tool's name, a small overlay shows the server, the access level and what the AI is doing, and an option makes the Scene camera follow it. Handy to watch level design happen. All of it is optional.
+- **See the AI work.** Whatever the AI touches lights up in the Scene view, one colour per kind of action, with a trail, a scan and a live banner of its calls; a small overlay shows the server, the access level and what the AI is doing, and an option makes the Scene camera follow it. Handy to watch level design happen. All of it is optional.
 - **Graphics and performance at a glance.** A Graphics tab shows frame time, draw calls, triangles, GPU and API, render pipeline, quality, memory and system, and `get_stats` gives the same to the AI so it can judge what a level costs.
-- **Permissions you control.** Three access levels, *Read-only*, *Standard* and *Full access*: the tools that run code, build, run tests or change packages only work at Full access, behind a confirmation. Every call, allowed or refused, is written to an audit log. It listens on `127.0.0.1` only, refuses browser origins, and requires a token for anything that does not come from your machine. See [Security](docs/wiki/Security.md).
+- **Permissions you control.** Three access levels, *Read-only*, *Standard* and *Full access*: the tools that run code, build, run tests or change packages only work at Full access, behind a confirmation. Every call, allowed or refused, is written to an audit log. It listens on `127.0.0.1` only, refuses requests from web pages, and requires a token for anything that does not come from your machine. See [Security](docs/wiki/Security.md).
 - **Survives recompiles.** The server stops before a script reload and comes back on the same port.
 - **Extensible in ten lines.** Add `[McpTool]` to a static method in your own project and your AI can call it. See [Extending](docs/wiki/Extending.md).
 - **Several projects at once.** A second Unity project takes the next free port by itself.
-- **Tested in the Editor.** 99 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
+- **Tested in the Editor.** 127 Edit Mode tests cover the protocol, the HTTP server, the auth rules and the tools. CI is set up for Unity 2022.3, 6000.0, 6000.3 and 6000.5.
 
 ## Install
 

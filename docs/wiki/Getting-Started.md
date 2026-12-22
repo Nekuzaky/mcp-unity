@@ -8,7 +8,7 @@ Package Manager → `+` → *Add package from git URL…*
 https://github.com/Nekuzaky/mcp-unity.git?path=/Packages/com.mcpunity.core
 ```
 
-The URL has no version tag, so it follows the `main` branch: Package Manager offers new commits through **Update**. To freeze a release, add `#v0.1.0` (or any tag) to the end of the URL. Unity 2022.3 LTS or newer.
+The URL has no version tag, so it follows the `main` branch: Package Manager offers new commits through **Update**. To freeze a release, add `#v0.2.0` (or any tag) to the end of the URL. Unity 2022.3 LTS or newer.
 
 ## The server starts by itself
 
@@ -30,7 +30,7 @@ curl http://127.0.0.1:8090/health
 ```
 
 ```json
-{"name":"mcp-unity","version":"0.1.0","tools":45}
+{"name":"mcp-unity","version":"0.2.0","tools":45}
 ```
 
 A full handshake, as any client would do it:
