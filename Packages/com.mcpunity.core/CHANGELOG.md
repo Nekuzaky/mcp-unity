@@ -5,6 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Review AI changes** (overlay and Dashboard, off by default): the AI's scene changes wait for you. Ghosts in the Scene view show what is new, what moved and what was deleted; **Accept** keeps them, **Reject** puts the scene back with Undo, and the list follows Ctrl+Z and Ctrl+Y. While reviewing, tools that cannot be undone are refused. `get_editor_state` reports what is pending and the last decision.
+- `Undoable = true` on `[McpTool]`, and `McpReview.Created`, `WillChange` and `WillDelete`, so your own tools can be reviewed.
+- `overwrite` argument on `write_text_asset`, `create_material`, `create_prefab` and `create_scene`.
+- `get_editor_state` reports `script_compilation_failed`, and `/health` the project name.
+
+### Changed
+- An existing file is no longer replaced unless the call passes `overwrite: true`.
+- An argument a tool does not have is refused instead of ignored.
+- A name that matches several objects is refused, with their paths and ids, instead of picking the first one.
+- A scene tool that fails halfway is rolled back.
+
+### Fixed
+- Object ids in a scene that was never saved were all zeros.
+- In Play Mode, creating, moving or deleting an object answered with an error although it was done.
+- Script compile errors did not reach `get_console_logs`.
+- `set_properties` on a prefab asset did not save the file.
+- A tag that does not exist, a refused deletion, reparenting or component removal, and nonsense booleans, enums or references could pass as a success.
+- A sprite field could not be set from the path of a texture.
+- `execute_csharp` could lose its Console output, or fail to compile on the name `Object`.
+- With the server stopped, the stdio bridge now says what to do, and every error carries the request id.
+- A call that timed out now says whether anything may have changed.
+- `get_hierarchy` could fail on scenes with more objects than `max_nodes` (300 by default).
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

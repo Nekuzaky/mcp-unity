@@ -46,6 +46,7 @@ def parse(path):
             "read_only": "ReadOnly = true" in opts,
             "destructive": "Destructive = true" in opts,
             "elevated": "Elevated = true" in opts,
+            "undoable": "Undoable = true" in opts,
             "params": params,
         })
     return tools
@@ -57,7 +58,7 @@ def render():
         "",
         "Generated from the `[McpTool]` attributes by `docs/brand/gen_tool_reference.py`. Do not edit by hand.",
         "",
-        "**read** tools never change the project and keep working in read-only mode. **write** tools can change it and are refused in read-only mode. **destructive** tools can lose work; they are flagged so clients can ask you to confirm. Tools marked **needs Full access** can run code, build or change packages: they are refused unless the Access level in the Server window is *Full access*.",
+        "**read** tools never change the project and keep working in read-only mode. **write** tools can change it and are refused in read-only mode. **destructive** tools can lose work; they are flagged so clients can ask you to confirm. Tools marked **needs Full access** can run code, build or change packages: they are refused unless the Access level in the Server window is *Full access*. **reviewable** tools are the write tools that keep working while *[Review AI changes](Review.md)* is on.",
         "",
     ]
     total = 0
@@ -67,6 +68,8 @@ def render():
         lines += ["## " + title, "", intro, ""]
         for tool in tools:
             flags = "read" if tool["read_only"] else ("write, needs Full access" if tool["elevated"] else ("write, destructive" if tool["destructive"] else "write"))
+            if tool["undoable"]:
+                flags += ", reviewable"
             lines += ["### `" + tool["name"] + "`", "", "*" + flags + "*", "", tool["description"], ""]
             if tool["params"]:
                 lines += ["| Argument | Type | Description |", "| --- | --- | --- |"]

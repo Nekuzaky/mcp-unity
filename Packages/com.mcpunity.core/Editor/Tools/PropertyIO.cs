@@ -139,7 +139,7 @@ namespace McpUnity
         {
             if (v is bool b) return b;
             if (v is double d) return d != 0;
-            if (v is string s) return s.Equals("true", StringComparison.OrdinalIgnoreCase);
+            if (v is string s && bool.TryParse(s, out var parsed)) return parsed;
             throw new McpToolException("'" + p.propertyPath + "' expects true or false.");
         }
 
@@ -150,6 +150,7 @@ namespace McpUnity
             {
                 var keys = new[] { "x", "y", "z", "w" };
                 if (count == 4 && d.ContainsKey("width")) keys = new[] { "x", "y", "width", "height" };
+                Values.RequireKeys(d, keys.Take(count), p.propertyPath);
                 return keys.Take(count).Select(k => d.TryGetValue(k, out var x) ? Values.F(x, p.propertyPath) : 0f).ToArray();
             }
             throw new McpToolException("'" + p.propertyPath + "' expects an array of " + count + " numbers.");
@@ -164,9 +165,9 @@ namespace McpUnity
 
         static int EnumIndex(SerializedProperty p, object v)
         {
-            if (v is double d) return (int)d;
-            var name = Convert.ToString(v);
             var names = p.enumNames;
+            if (v is double d && d >= 0 && d < names.Length) return (int)d;
+            var name = Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
             for (var i = 0; i < names.Length; i++)
                 if (string.Equals(names[i], name, StringComparison.OrdinalIgnoreCase)) return i;
             var display = p.enumDisplayNames;
@@ -196,33 +197,45 @@ namespace McpUnity
             var reference = Convert.ToString(value);
             if (string.IsNullOrEmpty(reference)) return null;
 
-            Object found;
-            if (AssetPaths.LooksLikeAssetPath(reference))
-            {
-                found = AssetDatabase.LoadMainAssetAtPath(AssetPaths.Normalize(reference));
-                if (found == null) throw new McpToolException("Asset not found: " + reference);
-            }
-            else
-            {
-                found = Targets.Require(reference);
-            }
+            var assetPath = AssetPaths.LooksLikeAssetPath(reference) ? AssetPaths.Normalize(reference) : null;
+            var found = assetPath != null ? AssetDatabase.LoadMainAssetAtPath(assetPath) : Targets.Require(reference);
+            if (found == null) throw new McpToolException("Asset not found: " + reference);
 
             var expected = ExpectedTypeName(p);
-            if (found is GameObject go && expected != null && expected != "GameObject" && expected != "Object")
-            {
-                var type = Targets.ComponentType(expected);
-                var component = go.GetComponent(type);
-                if (component == null) throw new McpToolException(go.name + " has no " + expected + " for " + p.propertyPath);
-                return component;
-            }
-            return found;
+            Debug.Assert(found != null, "a resolved reference exists");
+            if (expected == null || Fits(found, expected)) return found;
+            var part = assetPath != null ? AssetDatabase.LoadAllAssetRepresentationsAtPath(assetPath).FirstOrDefault(o => o != null && Fits(o, expected)) : null;
+            if (part != null) return part;
+            if (found is GameObject go && IsComponentName(expected)) return ComponentOn(go, expected, p);
+            if (!TypeCache.GetTypesDerivedFrom<Object>().Any(t => t.Name == expected)) return found;
+            throw new McpToolException("'" + reference + "' is a " + found.GetType().Name + ", but " + p.propertyPath + " expects a " + expected + ".");
+        }
+
+        static bool Fits(Object obj, string typeName)
+        {
+            for (var type = obj.GetType(); type != null; type = type.BaseType)
+                if (type.Name == typeName) return true;
+            return false;
+        }
+
+        static bool IsComponentName(string typeName)
+        {
+            return typeName == "Component" || TypeCache.GetTypesDerivedFrom<Component>().Any(t => t.Name == typeName);
+        }
+
+        static Object ComponentOn(GameObject go, string typeName, SerializedProperty p)
+        {
+            var type = typeName == "Component" ? typeof(Transform) : Targets.ComponentType(typeName);
+            var component = go.GetComponent(type);
+            if (component == null) throw new McpToolException(go.name + " has no " + typeName + " for " + p.propertyPath);
+            return component;
         }
 
         static string ExpectedTypeName(SerializedProperty p)
         {
             var t = p.type;
-            if (t == null || !t.StartsWith("PPtr<$", StringComparison.Ordinal)) return null;
-            return t.Substring(6, t.Length - 7);
+            if (t == null || !t.StartsWith("PPtr<", StringComparison.Ordinal) || !t.EndsWith(">", StringComparison.Ordinal)) return null;
+            return t.Substring(5, t.Length - 6).TrimStart('$');
         }
     }
 }

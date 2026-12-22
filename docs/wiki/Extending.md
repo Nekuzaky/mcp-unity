@@ -16,7 +16,7 @@ static class LevelTools
         return GameObject.FindGameObjectsWithTag(args.Str("tag", "Enemy")).Length;
     }
 
-    [McpTool("spawn_wave", "Instantiate a prefab several times in a row.")]
+    [McpTool("spawn_wave", "Instantiate a prefab several times in a row.", Undoable = true)]
     [McpParam("prefab", "string", "Prefab asset path.", true)]
     [McpParam("count", "integer", "How many (default 3).")]
     [McpParam("spacing", "number", "Distance between copies (default 2).")]
@@ -32,6 +32,7 @@ static class LevelTools
             var copy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             Undo.RegisterCreatedObjectUndo(copy, "Spawn wave");
             copy.transform.position = new Vector3(i * spacing, 0, 0);
+            McpReview.Created(copy);
         }
         return "Spawned " + count;
     }
@@ -51,6 +52,7 @@ Tools run on the Editor's main thread, one at a time, so Unity APIs are safe to 
 - `ReadOnly = true` if it changes nothing. Read-only mode only allows these tools.
 - `Destructive = true` if it can lose work, so clients can ask for confirmation.
 - `Elevated = true` if it runs code, builds or changes the machine beyond the scene. Elevated tools are refused unless the Access level is *Full access*.
+- `Undoable = true` if everything it changes is recorded with Unity's Undo. A failed call is then rolled back, and the tool works in [review mode](Review.md).
 
 Add one `[McpParam(name, type, description, required)]` per argument. Types are JSON Schema types: `string`, `integer`, `number`, `boolean`, `array`, `object`.
 
@@ -80,6 +82,12 @@ A `catch` block must do something. Throw `McpToolException` for what the AI can 
 ## Make changes undoable
 
 Register creations with `Undo.RegisterCreatedObjectUndo`, edits with `Undo.RecordObject`, and call `Targets.MarkDirty(obj)` so the scene shows as modified. Every non-read-only call already starts its own Undo group, so one tool call is one `Ctrl+Z`.
+
+## Reviewable tools
+
+In [review mode](Review.md), a tool that writes is refused unless it is marked `Undoable = true`. Mark it only if the Undo system records all of its changes: a file written to disk is not recorded, and **Reject** could not take it back.
+
+To show ghosts, tell the review what you touch: `McpReview.Created(go)` after creating an object, `McpReview.WillChange(go)` before changing one, `McpReview.WillDelete(go)` before destroying one. Outside review mode these calls do nothing. A reviewable tool that calls none of them is listed by its name.
 
 ## Testing
 

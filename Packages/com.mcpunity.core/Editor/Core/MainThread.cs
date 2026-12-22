@@ -31,9 +31,13 @@ namespace McpUnity
             public Func<object> Work;
             public object Result;
             public Exception Error;
-            public volatile bool Abandoned;
+            public int State;
             public readonly ManualResetEventSlim Done = new ManualResetEventSlim(false);
         }
+
+        const int Queued = 0;
+        const int Running = 1;
+        const int Abandoned = 2;
 
         public static readonly EditorMainThread Instance = new EditorMainThread();
         public static int TimeoutMilliseconds = 60000;
@@ -54,7 +58,7 @@ namespace McpUnity
             var budget = 32;
             while (budget-- > 0 && Queue.TryDequeue(out var job))
             {
-                if (job.Abandoned) continue;
+                if (Interlocked.CompareExchange(ref job.State, Running, Queued) != Queued) continue;
                 try { job.Result = job.Work(); }
                 catch (Exception e) { job.Error = e; }
                 job.Done.Set();
@@ -68,8 +72,9 @@ namespace McpUnity
             Queue.Enqueue(job);
             if (!job.Done.Wait(TimeoutMilliseconds))
             {
-                job.Abandoned = true;
-                throw new TimeoutException("Unity did not run the request in time. The Editor may be busy, compiling or showing a dialog.");
+                if (Interlocked.CompareExchange(ref job.State, Abandoned, Queued) == Queued)
+                    throw new TimeoutException("Unity did not start the request in time, so nothing was changed. The Editor may be busy, compiling or showing a dialog.");
+                throw new TimeoutException("Unity is still running this request and may finish it. Check the result before calling it again.");
             }
             if (job.Error != null) throw job.Error;
             return job.Result;

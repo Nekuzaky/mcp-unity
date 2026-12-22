@@ -14,6 +14,7 @@ namespace McpUnity
         public bool ReadOnly { get; set; }
         public bool Destructive { get; set; }
         public bool Elevated { get; set; }
+        public bool Undoable { get; set; }
 
         public McpToolAttribute(string name, string description)
         {
@@ -95,6 +96,7 @@ namespace McpUnity
         public bool ReadOnly;
         public bool Destructive;
         public bool Elevated;
+        public bool Undoable;
         public string Group = "Project";
         public readonly List<ToolParam> Params = new List<ToolParam>();
         public Func<ToolArgs, object> Handler;
@@ -197,9 +199,9 @@ namespace McpUnity
         {
             if (!map.TryGetValue(key, out var v) || v == null) return fallback;
             if (v is bool b) return b;
-            if (v is double d) return d != 0;
-            if (v is string s) return s.Equals("true", StringComparison.OrdinalIgnoreCase) || s == "1";
-            return fallback;
+            if (v is double d && (d == 0 || d == 1)) return d == 1;
+            if (v is string s && bool.TryParse(s, out var parsed)) return parsed;
+            throw new McpToolException("Argument '" + key + "' must be true or false.");
         }
 
         public List<object> List(string key)
@@ -228,8 +230,18 @@ namespace McpUnity
         {
             if (v is List<object> l && l.Count == 3) return new Vector3(F(l[0], name), F(l[1], name), F(l[2], name));
             if (v is Dictionary<string, object> d && d.ContainsKey("x"))
+            {
+                RequireKeys(d, new[] { "x", "y", "z" }, name);
                 return new Vector3(F(d["x"], name), d.ContainsKey("y") ? F(d["y"], name) : 0f, d.ContainsKey("z") ? F(d["z"], name) : 0f);
+            }
             throw new McpToolException("Argument '" + name + "' must be [x, y, z] or {x, y, z}.");
+        }
+
+        public static void RequireKeys(Dictionary<string, object> map, IEnumerable<string> allowed, string name)
+        {
+            var known = new HashSet<string>(allowed);
+            foreach (var key in map.Keys)
+                if (!known.Contains(key)) throw new McpToolException("'" + name + "' has no field called '" + key + "'. Use " + string.Join(", ", known) + ".");
         }
 
         public static Color ToColor(object v, string name)

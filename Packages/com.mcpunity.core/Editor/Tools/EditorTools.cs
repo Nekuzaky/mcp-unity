@@ -28,11 +28,23 @@ namespace McpUnity
                 { "paused", EditorApplication.isPaused },
                 { "compiling", EditorApplication.isCompiling },
                 { "updating_assets", EditorApplication.isUpdating },
+                { "script_compilation_failed", EditorUtility.scriptCompilationFailed },
+                { "review", ReviewState() },
                 { "active_scene", new Dictionary<string, object> { { "name", scene.name }, { "path", scene.path }, { "dirty", scene.isDirty } } },
                 { "selection", Selection.gameObjects.Select(g => Targets.PathOf(g)).ToList() },
                 { "server_version", McpInfo.Version },
                 { "ignored_errors", McpLog.IgnoredCount },
                 { "last_issue", McpLog.LastIssue }
+            };
+        }
+
+        static Dictionary<string, object> ReviewState()
+        {
+            return new Dictionary<string, object>
+            {
+                { "enabled", McpSettings.ReviewChanges },
+                { "pending", McpReview.Changes.Count },
+                { "last_decision", McpReview.LastDecision }
             };
         }
 
@@ -49,7 +61,7 @@ namespace McpUnity
                 case "step": EditorApplication.Step(); break;
                 default: throw new McpToolException("action must be play, stop, pause, resume or step.");
             }
-            return "Requested. Playing: " + EditorApplication.isPlaying + ", paused: " + EditorApplication.isPaused;
+            return "Requested. The Editor switches on its next tick: call get_editor_state to see where it is.";
         }
 
         [McpTool("get_console_logs", "Read recent Console messages captured since the Editor last reloaded scripts.", ReadOnly = true)]
@@ -116,7 +128,7 @@ namespace McpUnity
             return new Dictionary<string, object> { { "objects", Selection.gameObjects.Select(g => (object)Targets.Describe(g)).ToList() } };
         }
 
-        [McpTool("set_selection", "Select GameObjects in the Editor, or assets by path.")]
+        [McpTool("set_selection", "Select GameObjects in the Editor, or assets by path.", Undoable = true)]
         [McpParam("targets", "array", "Paths or ids of GameObjects, or asset paths. Empty to clear.", true)]
         static object SetSelection(ToolArgs a)
         {

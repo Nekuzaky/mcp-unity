@@ -91,7 +91,7 @@ namespace McpUnity
             smallText = new GUIStyle(EditorStyles.label) { fontSize = 11, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
         }
 
-        static Texture2D MakeRounded(int radius, Color fill, Color border)
+        public static Texture2D MakeRounded(int radius, Color fill, Color border)
         {
             Debug.Assert(radius > 0, "a radius is required");
             var size = radius * 2 + 2;

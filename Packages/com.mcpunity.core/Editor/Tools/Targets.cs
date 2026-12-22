@@ -47,16 +47,15 @@ namespace McpUnity
 
         public static string PathOf(GameObject go)
         {
-            var parts = new List<string>();
-            for (var t = go.transform; t != null; t = t.parent) parts.Add(t.name);
-            parts.Reverse();
-            return string.Join("/", parts);
+            return new ObjectPaths().Of(go);
         }
 
         public static string IdOf(Object obj)
         {
             if (obj == null) return null;
-            return GlobalObjectId.GetGlobalObjectIdSlow(obj).ToString();
+            var id = GlobalObjectId.GetGlobalObjectIdSlow(obj);
+            var saved = !id.assetGUID.Empty() && (id.targetObjectId != 0 || id.targetPrefabId != 0);
+            return saved ? id.ToString() : SessionIds.Of(obj);
         }
 
         public static GameObject Find(string reference)
@@ -64,33 +63,29 @@ namespace McpUnity
             Debug.Assert(reference == null || reference.Length < 4096, "references are small");
             Debug.Assert(SceneManager.sceneCount >= 0, "the scene count is never negative");
             if (string.IsNullOrEmpty(reference)) return null;
+            if (reference.StartsWith(SessionIds.Prefix, StringComparison.Ordinal)) return AsGameObject(SessionIds.Find(reference));
             if (reference.StartsWith("GlobalObjectId_", StringComparison.Ordinal))
-            {
-                if (!GlobalObjectId.TryParse(reference, out var gid)) return null;
-                var obj = GlobalObjectId.GlobalObjectIdentifierToObjectSlow(gid);
-                if (obj is GameObject go) return go;
-                if (obj is Component c) return c.gameObject;
-                return null;
-            }
+                return GlobalObjectId.TryParse(reference, out var gid) ? AsGameObject(GlobalObjectId.GlobalObjectIdentifierToObjectSlow(gid)) : null;
 
             var path = reference.Trim('/');
-            var slash = path.IndexOf('/');
-            var head = slash < 0 ? path : path.Substring(0, slash);
-            for (var i = 0; i < SceneManager.sceneCount; i++)
-            {
-                var scene = SceneManager.GetSceneAt(i);
-                if (!scene.isLoaded) continue;
-                foreach (var root in scene.GetRootGameObjects())
-                {
-                    if (root.name != head) continue;
-                    if (slash < 0) return root;
-                    var child = root.transform.Find(path.Substring(slash + 1));
-                    if (child != null) return child.gameObject;
-                }
-            }
+            if (path.Length == 0) return null;
+            var matches = ObjectPaths.Matching(path);
+            if (matches.Count > 1) throw Ambiguous(reference, matches);
+            return matches.Count == 1 ? matches[0] : null;
+        }
 
-            if (slash < 0) return AllObjects().FirstOrDefault(g => g.name == path);
-            return null;
+        static GameObject AsGameObject(Object obj)
+        {
+            if (obj is GameObject go) return go;
+            return obj is Component c ? c.gameObject : null;
+        }
+
+        static McpToolException Ambiguous(string reference, List<GameObject> matches)
+        {
+            var paths = new ObjectPaths();
+            var choices = matches.Take(8).Select(g => paths.Of(g) + " (id " + IdOf(g) + ", scene " + g.scene.name + ")");
+            var more = matches.Count > 8 ? ", and " + (matches.Count - 8) + " more" : string.Empty;
+            return new McpToolException("'" + reference + "' matches " + matches.Count + " objects: " + string.Join("; ", choices) + more + ". Use one of these paths or ids.");
         }
 
         public static GameObject Require(string reference)
@@ -113,14 +108,14 @@ namespace McpUnity
             return Require(reference);
         }
 
-        public static Dictionary<string, object> Describe(GameObject go, bool components = false)
+        public static Dictionary<string, object> Describe(GameObject go, bool components = false, ObjectPaths paths = null)
         {
             Debug.Assert(go != null, "a GameObject is required");
             Debug.Assert(go.transform != null, "a GameObject has a transform");
             var d = new Dictionary<string, object>
             {
                 { "name", go.name },
-                { "path", PathOf(go) },
+                { "path", (paths ?? new ObjectPaths()).Of(go) },
                 { "id", IdOf(go) },
                 { "active", go.activeSelf },
                 { "tag", go.tag },
@@ -162,8 +157,13 @@ namespace McpUnity
             if (obj == null) return;
             AiActivity.Touch(obj);
             EditorUtility.SetDirty(obj);
-            if (obj is GameObject go && go.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(go.scene);
-            else if (obj is Component c && c.gameObject.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(c.gameObject.scene);
+            if (obj is GameObject go) DirtyScene(go.scene);
+            else if (obj is Component c) DirtyScene(c.gameObject.scene);
+        }
+
+        public static void DirtyScene(Scene scene)
+        {
+            if (scene.IsValid() && !Application.isPlaying) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
         }
     }
 

@@ -23,10 +23,11 @@ namespace McpUnity
             var comps = a.Bool("include_components");
             var budget = new[] { Mathf.Clamp(a.Int("max_nodes", 300), 1, 5000) };
             var nodes = new List<object>();
+            var paths = new ObjectPaths();
 
             if (a.Has("root"))
             {
-                nodes.Add(Node(Targets.Require(a.Str("root")), depth, comps, budget));
+                nodes.Add(Node(Targets.Require(a.Str("root")), depth, comps, budget, paths));
             }
             else
             {
@@ -34,7 +35,7 @@ namespace McpUnity
                 {
                     var scene = SceneManager.GetSceneAt(i);
                     if (!scene.isLoaded) continue;
-                    var roots = scene.GetRootGameObjects().Select(r => (object)Node(r, depth, comps, budget)).ToList();
+                    var roots = scene.GetRootGameObjects().TakeWhile(_ => budget[0] > 0).Select(r => (object)Node(r, depth, comps, budget, paths)).ToList();
                     nodes.Add(new Dictionary<string, object> { { "scene", scene.name }, { "path", scene.path }, { "dirty", scene.isDirty }, { "roots", roots } });
                 }
             }
@@ -49,7 +50,7 @@ namespace McpUnity
             public int Depth;
         }
 
-        static Dictionary<string, object> Node(GameObject root, int depth, bool comps, int[] budget)
+        static Dictionary<string, object> Node(GameObject root, int depth, bool comps, int[] budget, ObjectPaths paths)
         {
             Debug.Assert(root != null, "a hierarchy node needs an object");
             Debug.Assert(budget != null && budget.Length == 1 && budget[0] > 0, "the node budget must be positive");
@@ -61,7 +62,7 @@ namespace McpUnity
                 var work = pending.Pop();
                 if (budget[0] <= 0) continue;
                 budget[0]--;
-                var node = Targets.Describe(work.Go, comps);
+                var node = Targets.Describe(work.Go, comps, paths);
                 work.Into.Add(node);
                 ExpandNode(work, node, comps, budget, pending);
             }
@@ -102,18 +103,19 @@ namespace McpUnity
             Debug.Assert(a != null, "tool arguments are required");
 
             var results = new List<object>();
+            var paths = new ObjectPaths();
             foreach (var go in Targets.AllObjects(!a.Bool("active_only")))
             {
                 if (name != null && go.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 if (tag != null && !go.CompareTag(tag)) continue;
                 if (type != null && go.GetComponent(type) == null) continue;
-                results.Add(Targets.Describe(go, true));
+                results.Add(Targets.Describe(go, true, paths));
                 if (results.Count >= limit) break;
             }
             return new Dictionary<string, object> { { "count", results.Count }, { "objects", results } };
         }
 
-        [McpTool("create_gameobject", "Create a GameObject, empty or from a primitive, with optional parent, transform and components.")]
+        [McpTool("create_gameobject", "Create a GameObject, empty or from a primitive, with optional parent, transform and components.", Undoable = true)]
         [McpParam("name", "string", "Name of the new object.", true)]
         [McpParam("primitive", "string", "Cube, Sphere, Capsule, Cylinder, Plane or Quad. Omit for an empty object.")]
         [McpParam("parent", "string", "Path or id of the parent.")]
@@ -124,13 +126,14 @@ namespace McpUnity
         static object CreateGameObject(ToolArgs a)
         {
             GameObject go;
+            var name = a.RequireStr("name");
             var primitive = a.Str("primitive");
             if (string.IsNullOrEmpty(primitive) || primitive.Equals("empty", StringComparison.OrdinalIgnoreCase))
-                go = new GameObject(a.RequireStr("name"));
+                go = new GameObject(name);
             else if (Enum.TryParse(primitive, true, out PrimitiveType kind))
             {
                 go = GameObject.CreatePrimitive(kind);
-                go.name = a.RequireStr("name");
+                go.name = name;
             }
             else throw new McpToolException("Unknown primitive '" + primitive + "'. Use Cube, Sphere, Capsule, Cylinder, Plane or Quad.");
 
@@ -144,11 +147,12 @@ namespace McpUnity
             if (list != null)
                 foreach (var item in list) Undo.AddComponent(go, Targets.ComponentType(Convert.ToString(item)));
 
+            McpReview.Created(go);
             Targets.MarkDirty(go);
             return Targets.Describe(go, true);
         }
 
-        [McpTool("delete_gameobject", "Delete a GameObject and its children from the scene. Undoable in the Editor.", Destructive = true)]
+        [McpTool("delete_gameobject", "Delete a GameObject and its children from the scene. Undoable in the Editor.", Destructive = true, Undoable = true)]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         static object DeleteGameObject(ToolArgs a)
         {
@@ -156,12 +160,14 @@ namespace McpUnity
             var path = Targets.PathOf(go);
             var scene = go.scene;
             AiActivity.TouchGhost(go);
+            McpReview.WillDelete(go);
             Undo.DestroyObjectImmediate(go);
-            EditorSceneManager.MarkSceneDirty(scene);
+            if (go != null) throw new McpToolException("Unity refused to delete " + path + ". The Console says why.");
+            Targets.DirtyScene(scene);
             return "Deleted " + path;
         }
 
-        [McpTool("duplicate_gameobject", "Duplicate a GameObject with its children.")]
+        [McpTool("duplicate_gameobject", "Duplicate a GameObject with its children.", Undoable = true)]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         [McpParam("name", "string", "Name of the copy. Default: the original name.")]
         static object DuplicateGameObject(ToolArgs a)
@@ -170,11 +176,12 @@ namespace McpUnity
             var copy = UnityEngine.Object.Instantiate(source, source.transform.parent);
             copy.name = a.Str("name", source.name);
             Undo.RegisterCreatedObjectUndo(copy, "MCP duplicate " + source.name);
+            McpReview.Created(copy);
             Targets.MarkDirty(copy);
             return Targets.Describe(copy, true);
         }
 
-        [McpTool("update_gameobject", "Change the name, active state, tag, layer or static flag of a GameObject.")]
+        [McpTool("update_gameobject", "Change the name, active state, tag, layer or static flag of a GameObject.", Undoable = true)]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         [McpParam("name", "string", "New name.")]
         [McpParam("active", "boolean", "Active state.")]
@@ -184,14 +191,13 @@ namespace McpUnity
         static object UpdateGameObject(ToolArgs a)
         {
             var go = Targets.Require(a.RequireStr("target"));
+            if (a.Has("tag") && !UnityEditorInternal.InternalEditorUtility.tags.Contains(a.Str("tag")))
+                throw new McpToolException("Tag '" + a.Str("tag") + "' is not defined in the Tag Manager. Defined tags: " + string.Join(", ", UnityEditorInternal.InternalEditorUtility.tags) + ".");
+            McpReview.WillChange(go);
             Undo.RecordObject(go, "MCP update " + go.name);
             if (a.Has("name")) go.name = a.Str("name");
             if (a.Has("active")) go.SetActive(a.Bool("active"));
-            if (a.Has("tag"))
-            {
-                try { go.tag = a.Str("tag"); }
-                catch (UnityException) { throw new McpToolException("Tag '" + a.Str("tag") + "' is not defined in the Tag Manager."); }
-            }
+            if (a.Has("tag")) go.tag = a.Str("tag");
             if (a.Has("layer"))
             {
                 var layer = LayerMask.NameToLayer(a.Str("layer"));
@@ -203,7 +209,7 @@ namespace McpUnity
             return Targets.Describe(go, true);
         }
 
-        [McpTool("set_transform", "Set position, rotation (euler degrees) and scale of a GameObject. Only the given values change.")]
+        [McpTool("set_transform", "Set position, rotation (euler degrees) and scale of a GameObject. Only the given values change.", Undoable = true)]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         [McpParam("position", "array", "[x, y, z]")]
         [McpParam("rotation", "array", "[x, y, z] euler angles in degrees.")]
@@ -214,6 +220,7 @@ namespace McpUnity
             var go = Targets.Require(a.RequireStr("target"));
             var t = go.transform;
             var world = string.Equals(a.Str("space", "local"), "world", StringComparison.OrdinalIgnoreCase);
+            McpReview.WillChange(go);
             Undo.RecordObject(t, "MCP transform " + go.name);
             if (a.Vec3("position") is Vector3 p) { if (world) t.position = p; else t.localPosition = p; }
             if (a.Vec3("rotation") is Vector3 r) { if (world) t.eulerAngles = r; else t.localEulerAngles = r; }
@@ -229,7 +236,7 @@ namespace McpUnity
             };
         }
 
-        [McpTool("set_parent", "Reparent a GameObject. Omit parent to move it to the scene root.")]
+        [McpTool("set_parent", "Reparent a GameObject. Omit parent to move it to the scene root.", Undoable = true)]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         [McpParam("parent", "string", "Path or id of the new parent.")]
         [McpParam("keep_world", "boolean", "Keep the world position (default true).")]
@@ -240,7 +247,10 @@ namespace McpUnity
             if (parent != null && parent.transform.IsChildOf(go.transform))
                 throw new McpToolException("A GameObject cannot become a child of itself or of its own children.");
             var keep = a.Bool("keep_world", true);
-            Undo.SetTransformParent(go.transform, parent != null ? parent.transform : null, "MCP reparent " + go.name);
+            McpReview.WillChange(go);
+            var wanted = parent != null ? parent.transform : null;
+            Undo.SetTransformParent(go.transform, wanted, "MCP reparent " + go.name);
+            if (go.transform.parent != wanted) throw new McpToolException("Unity refused to move " + go.name + ". Objects inside a prefab instance cannot be reparented.");
             if (!keep) go.transform.localPosition = Vector3.zero;
             Targets.MarkDirty(go);
             return Targets.Describe(go);
@@ -295,11 +305,13 @@ namespace McpUnity
         [McpParam("path", "string", "Where to save, e.g. Assets/Scenes/Level1.unity.", true)]
         [McpParam("empty", "boolean", "Create without the default camera and light (default false).")]
         [McpParam("discard_changes", "boolean", "Allow replacing scenes with unsaved changes (default false).")]
+        [McpParam("overwrite", "boolean", "Replace a scene that already exists at this path (default false).")]
         static object CreateScene(ToolArgs a)
         {
             if (Application.isPlaying) throw new McpToolException("Stop Play Mode before creating a scene.");
             var path = AssetPaths.Writable(a.RequireStr("path"));
             if (!path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)) throw new McpToolException("A scene path must end with .unity.");
+            AssetTools.RefuseToReplace(path, a.Bool("overwrite"));
             if (!a.Bool("discard_changes") && Enumerable.Range(0, SceneManager.sceneCount).Any(i => SceneManager.GetSceneAt(i).isDirty))
                 throw new McpToolException("The open scenes have unsaved changes. Call save_scene first, or pass discard_changes: true.");
             AssetTools.EnsureFolder(System.IO.Path.GetDirectoryName(path).Replace('\\', '/'));

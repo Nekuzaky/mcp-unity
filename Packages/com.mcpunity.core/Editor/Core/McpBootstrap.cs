@@ -44,10 +44,12 @@ namespace McpUnity
             var dispatcher = new McpDispatcher(McpServer.EnsureRegistry(), EditorMainThread.Instance)
             {
                 Access = () => McpSettings.Access,
+                Reviewing = () => McpSettings.ReviewChanges,
                 OnToolCall = Record,
                 OnClient = NoteClient
             };
             McpServer.Instance.Configure(dispatcher, () => McpSettings.Token);
+            McpServer.Instance.Project = Application.productName;
 
             AssemblyReloadEvents.beforeAssemblyReload += () => McpServer.Instance.Stop();
             EditorApplication.quitting += () => McpServer.Instance.Stop();
@@ -133,6 +135,15 @@ namespace McpUnity
         const int Capacity = 500;
         static readonly List<Entry> Entries = new List<Entry>();
         static bool attached;
+        static long total;
+
+        public static long Mark
+        {
+            get
+            {
+                lock (Entries) return total;
+            }
+        }
 
         public static void Attach()
         {
@@ -143,10 +154,25 @@ namespace McpUnity
 
         static void OnLog(string message, string stack, LogType type)
         {
+            Add(message, stack, type);
+        }
+
+        public static void Add(string message, string stack, LogType type)
+        {
             lock (Entries)
             {
+                total++;
                 Entries.Add(new Entry { Time = DateTime.Now, Type = type, Message = message, Stack = stack });
                 if (Entries.Count > Capacity) Entries.RemoveAt(0);
+            }
+        }
+
+        public static List<Entry> Since(long mark)
+        {
+            lock (Entries)
+            {
+                var fresh = (int)Math.Max(0, Math.Min(total - mark, Entries.Count));
+                return Entries.GetRange(Entries.Count - fresh, fresh);
             }
         }
 

@@ -8,4 +8,5 @@ MCP Unity runs a [Model Context Protocol](https://modelcontextprotocol.io) serve
 - [Security](Security.md): access levels, the audit log, what is protected and what is not.
 - [Extending](Extending.md): expose your own methods as tools.
 - [Watching the AI](Watching-the-AI.md): the Scene view highlight, the status overlay and the Graphics tab.
+- [Reviewing changes](Review.md): accept or reject what the AI did to a scene.
 - [FAQ](FAQ.md): recompiles, Play Mode, focus, ports and common errors.

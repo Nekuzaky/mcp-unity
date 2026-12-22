@@ -46,12 +46,12 @@ It works on the scenes that are open. `open_scene` refuses to replace a scene wi
 
 ## Which Unity versions?
 
-2022.3 LTS and newer, including Unity 6. The test suite runs on every Editor the CI matrix lists; the maintainers develop on the latest 6000.x.
+2022.3 LTS and newer, including Unity 6. The tests pass on Unity 6000.0 and 6000.7. 2022.3 is the declared minimum and has not been run yet.
 
 ## An object has the same name as another one
 
-Paths pick the first match. Every result includes an `id` (a Unity `GlobalObjectId`) that always points at the same object: pass it as `target` instead of the path.
+A name or path that matches several objects is refused, and the message lists each one with its indexed path (`Enemies/Goblin[1]`) and its `id`. Pass either as `target`. The `id` is a Unity `GlobalObjectId`; in a scene that was never saved it is temporary (`Session-…`) and lasts until scripts reload.
 
 ## How do I see what the AI did?
 
-**Tools → MCP Unity → Server → Recent calls** lists every call with its duration and error. Every change is also an Undo step (*Edit → Undo History*), and version control shows the rest.
+**Tools → MCP Unity → Server → Recent calls** lists every call with its duration and error. Scene edits are also Undo steps (*Edit → Undo History*), and version control shows the rest. To decide before keeping them, turn on [Review AI changes](Review.md).

@@ -25,6 +25,7 @@ namespace McpUnity
             var server = McpServer.Instance;
             DrawHeroCard(server);
             DrawServerError(server);
+            DrawReviewCard();
             var calls = McpBootstrap.RecentCalls();
             DrawStatsRow(server, calls);
             DrawLiveCard();

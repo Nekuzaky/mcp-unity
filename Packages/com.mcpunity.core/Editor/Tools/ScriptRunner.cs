@@ -47,14 +47,14 @@ namespace McpUnity
 
                 var assembly = LoadCompiled(output);
                 var method = assembly.GetType(HostType).GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
-                var logsBefore = ConsoleBuffer.Snapshot().Count;
+                var logsBefore = ConsoleBuffer.Mark;
                 var watch = Stopwatch.StartNew();
                 object value;
                 try { value = method.Invoke(null, null); }
                 catch (TargetInvocationException e) { throw Failure(e.InnerException ?? e); }
                 watch.Stop();
 
-                var logs = ConsoleBuffer.Snapshot().Skip(logsBefore).Take(50).Select(l => (object)(l.Type + ": " + l.Message)).ToList();
+                var logs = ConsoleBuffer.Since(logsBefore).Take(50).Select(l => (object)(l.Type + ": " + l.Message)).ToList();
                 return ToolResult.Text(Json.Serialize(new Dictionary<string, object>
                 {
                     { "result", Describer.Describe(value) },
@@ -87,6 +87,7 @@ namespace McpUnity
             sb.AppendLine("using System.Linq;");
             sb.AppendLine("using UnityEngine;");
             sb.AppendLine("using UnityEditor;");
+            sb.AppendLine("using Object = UnityEngine.Object;");
             foreach (var u in usings) sb.AppendLine("using " + u + ";");
             sb.AppendLine("public static class " + HostType);
             sb.AppendLine("{");
@@ -112,6 +113,8 @@ namespace McpUnity
             sb.AppendLine("-target:library");
             sb.AppendLine("-langversion:9");
             sb.AppendLine("-debug-");
+            sb.AppendLine("-utf8output");
+            sb.AppendLine("-preferreduilang:en-US");
             sb.AppendLine("-nowarn:CS0162,CS0168,CS0219,CS8321,CS1701,CS1702");
             sb.AppendLine("-out:\"" + output + "\"");
             foreach (var path in ReferencePaths())

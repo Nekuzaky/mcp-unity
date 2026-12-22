@@ -12,6 +12,7 @@ namespace McpUnity
         readonly IMainThread main;
 
         public Func<AccessLevel> Access = () => AccessLevel.Standard;
+        public Func<bool> Reviewing = () => false;
         public Action<ToolCall> OnToolCall;
         public Action<string> OnClient;
 
@@ -117,7 +118,10 @@ namespace McpUnity
             Debug.Assert(registry != null, "the dispatcher has a registry");
             var name = args != null && args.TryGetValue("name", out var n) ? n as string : null;
             if (name == null || !registry.TryGet(name, out var tool))
+            {
+                OnToolCall?.Invoke(new ToolCall { Name = string.IsNullOrEmpty(name) ? "?" : name, Ok = false, Note = "Unknown tool.", Arguments = string.Empty, Access = Access() });
                 return Failure(id, -32602, "Unknown tool: " + name);
+            }
 
             var arguments = args.TryGetValue("arguments", out var a) ? a as Dictionary<string, object> : null;
             var watch = Stopwatch.StartNew();
@@ -158,22 +162,83 @@ namespace McpUnity
             if (tool.Elevated && level != AccessLevel.Full)
                 throw new McpToolException("'" + tool.Name + "' needs Full access (it can run code, build or change packages). Switch the Access level to Full access in Tools > MCP Unity > Server.");
 
+            if (!tool.ReadOnly) RefuseWhatReviewCannotCover(tool, Reviewing() || McpReview.Pending);
+
             var toolArgs = new ToolArgs(arguments);
+            CheckArguments(tool, arguments, toolArgs);
+            return (ToolResult)main.Invoke(() => RunOnMainThread(tool, toolArgs));
+        }
+
+        static void RefuseWhatReviewCannotCover(ToolDefinition tool, bool reviewing)
+        {
+            if (reviewing && !tool.Undoable)
+                throw new McpToolException("Review mode is on: '" + tool.Name + "' cannot be undone, so it was refused and nothing was done. Ask the user to accept or reject what is pending, then to turn off 'Review AI changes' in MCP Unity if this step is needed.");
+        }
+
+        bool UnderReview()
+        {
+            if (Reviewing()) return true;
+            McpReview.Refresh();
+            return McpReview.Pending;
+        }
+
+        static void CheckArguments(ToolDefinition tool, Dictionary<string, object> arguments, ToolArgs toolArgs)
+        {
             foreach (var p in tool.Params)
                 if (p.Required && !toolArgs.Has(p.Name))
                     throw new McpToolException("Missing required argument '" + p.Name + "'.");
+            if (arguments == null) return;
+            foreach (var pair in arguments)
+                if (pair.Value != null && tool.Params.All(p => p.Name != pair.Key))
+                    throw new McpToolException("'" + tool.Name + "' has no argument called '" + pair.Key + "'. Nothing was done. It takes: " + (tool.Params.Count == 0 ? "nothing" : string.Join(", ", tool.Params.Select(p => p.Name))) + ".");
+        }
 
-            var isolate = !tool.ReadOnly;
-            var raw = main.Invoke(() =>
+        ToolResult RunOnMainThread(ToolDefinition tool, ToolArgs toolArgs)
+        {
+            Debug.Assert(tool != null && tool.Handler != null, "a tool has a handler");
+            Debug.Assert(toolArgs != null, "tool arguments are required");
+            var reviewed = !tool.ReadOnly && UnderReview();
+            RefuseWhatReviewCannotCover(tool, reviewed);
+            if (reviewed && UnityEngine.Application.isPlaying)
+                throw new McpToolException("Review mode is on: stop Play Mode first. Changes made while playing are discarded, so there would be nothing to review.");
+            var group = 0;
+            if (!tool.ReadOnly)
             {
-                if (isolate) UnityEditor.Undo.IncrementCurrentGroup();
-                AiActivity.Begin(tool.Name);
-                try { return tool.Handler(toolArgs); }
-                finally { AiActivity.End(); }
-            });
-            if (raw is ToolResult tr) return tr;
-            if (raw is string s) return ToolResult.Text(s);
-            return ToolResult.Text(Json.Serialize(raw));
+                UnityEditor.Undo.IncrementCurrentGroup();
+                group = UnityEditor.Undo.GetCurrentGroup();
+            }
+            if (reviewed) McpReview.Begin();
+            AiActivity.Begin(tool.Name);
+            try
+            {
+                return Finish(tool, Wrap(tool.Handler(toolArgs)), reviewed);
+            }
+            catch (Exception)
+            {
+                if (tool.Undoable && !tool.ReadOnly) UnityEditor.Undo.RevertAllDownToGroup(group);
+                if (reviewed) McpReview.Cancel();
+                throw;
+            }
+            finally
+            {
+                AiActivity.End();
+            }
+        }
+
+        static ToolResult Finish(ToolDefinition tool, ToolResult result, bool reviewed)
+        {
+            Debug.Assert(result != null, "a tool call has a result");
+            var pending = reviewed && McpReview.End(tool.Group == "Project" ? tool.Name : null);
+            if (pending) result.AddText("Pending review: the user has not accepted this change yet.");
+            if (tool.Undoable && UnityEngine.Application.isPlaying) result.AddText("Play Mode is running: this change is lost when Play Mode stops.");
+            Debug.Assert(!McpReview.Recording, "recording stops with the call");
+            return result;
+        }
+
+        static ToolResult Wrap(object raw)
+        {
+            if (raw is ToolResult result) return result;
+            return ToolResult.Text(raw is string text ? text : Json.Serialize(raw));
         }
 
         static Dictionary<string, object> Success(object id, object result)

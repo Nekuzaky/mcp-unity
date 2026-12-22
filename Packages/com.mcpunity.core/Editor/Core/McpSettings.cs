@@ -17,6 +17,7 @@ namespace McpUnity
 
         static volatile string cachedToken;
         static volatile int cachedAccess = (int)AccessLevel.Standard;
+        static volatile bool cachedReview;
 
         public static void Load()
         {
@@ -29,6 +30,9 @@ namespace McpUnity
                 EditorPrefs.SetString(Key("token"), stored);
             }
             cachedToken = stored;
+            cachedReview = EditorPrefs.GetBool(Key("review"), false);
+            Debug.Assert(!string.IsNullOrEmpty(cachedToken), "a token exists after loading");
+            Debug.Assert(cachedAccess >= 0, "an access level is never negative");
         }
 
         static string Key(string name)
@@ -86,6 +90,16 @@ namespace McpUnity
             {
                 EditorPrefs.SetBool(Key("aifollow"), value);
                 AiActivity.Follow = value;
+            }
+        }
+
+        public static bool ReviewChanges
+        {
+            get => cachedReview;
+            set
+            {
+                EditorPrefs.SetBool(Key("review"), value);
+                cachedReview = value;
             }
         }
 

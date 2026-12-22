@@ -6,7 +6,7 @@
 
 <p align="center">
   Let Claude Code, ChatGPT and any MCP client drive the Unity Editor.<br>
-  Local MCP server in pure C# · 45 tools · scenes, components, assets, scripts, Console, Play Mode, screenshots, C# execution, builds, tests, packages · undo for every change · access levels and audit log · token for tunnels
+  Local MCP server in pure C# · 45 tools · scenes, components, assets, scripts, Console, Play Mode, screenshots, C# execution, builds, tests, packages · accept or reject · undoable scene edits · access levels and audit log · token for tunnels
 </p>
 
 <p align="center">
@@ -24,7 +24,8 @@
 | --- | --- |
 | **Nothing else to install** | The server is C# inside the Editor and speaks MCP over local HTTP. No Node, Python or companion process for Claude Code, Cursor or VS Code. |
 | **Understands your project** | Read and set any serialized field of any component, ScriptableObject or material by property path, so the AI configures your own scripts without a dedicated tool. |
-| **Permissions you control** | Three access levels: Read-only, Standard and Full access. Code execution, builds, tests and package changes only exist at Full access. Every call, allowed or refused, goes to an audit log. Every change is an undo step. |
+| **Permissions you control** | Three access levels: Read-only, Standard and Full access. Code execution, builds, tests and package changes only exist at Full access. Every call, allowed or refused, goes to an audit log. Scene edits are undo steps. |
+| **Accept or reject** | Turn on **Review AI changes**: the AI's scene changes show as ghosts and wait for your decision. [How it works](../../docs/wiki/Review.md). |
 | **Sees what it did** | `screenshot` returns the Game or Scene view as an image, and `get_console_logs` returns the errors it just caused. |
 | **Survives recompiles** | The server stops before a script reload and returns on the same port. Clients retry. |
 | **See the AI work** | What the AI creates or changes lights up in the Scene view with the tool's name, an overlay shows what it is doing, and the Scene camera can follow it. Optional. |
@@ -97,7 +98,7 @@ The server binds to `127.0.0.1` and `::1`, refuses requests carrying a browser `
 
 ## Documentation
 
-[Getting started](../../docs/wiki/Getting-Started.md) · [Clients](../../docs/wiki/Clients.md) · [Tool reference](../../docs/wiki/Tool-Reference.md) · [Security](../../docs/wiki/Security.md) · [Extending](../../docs/wiki/Extending.md) · [FAQ](../../docs/wiki/FAQ.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Getting started](../../docs/wiki/Getting-Started.md) · [Clients](../../docs/wiki/Clients.md) · [Tool reference](../../docs/wiki/Tool-Reference.md) · [Reviewing changes](../../docs/wiki/Review.md) · [Security](../../docs/wiki/Security.md) · [Extending](../../docs/wiki/Extending.md) · [FAQ](../../docs/wiki/FAQ.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 

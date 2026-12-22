@@ -33,23 +33,35 @@ async function forward(line) {
     return;
   }
 
+  const fail = (message) => {
+    if (request && request.id !== undefined && request.id !== null) {
+      send({ jsonrpc: "2.0", id: request.id, error: { code: -32000, message } });
+    }
+  };
+
   try {
     const response = await post(line);
     const text = await response.text();
-    if (response.status === 202 || text.length === 0) return;
-    if (!response.ok && !text.startsWith("{")) throw new Error(`HTTP ${response.status}`);
-    process.stdout.write(text.trim() + "\n");
-  } catch (error) {
-    if (request && request.id !== undefined && request.id !== null) {
-      send({
-        jsonrpc: "2.0",
-        id: request.id,
-        error: {
-          code: -32000,
-          message: `Cannot reach Unity at ${url}. Is the project open and the MCP Unity server running? (${error.message})`,
-        },
-      });
+    if (response.ok) {
+      if (response.status !== 202 && text.length > 0) process.stdout.write(text.trim() + "\n");
+      return;
     }
+    fail(`Unity refused the request (HTTP ${response.status}): ${reason(text)}`);
+  } catch (error) {
+    fail(
+      `Unity is not reachable at ${url}. Open the project in the Unity Editor and start the server (Tools > MCP Unity). ` +
+        `It also restarts while scripts compile: try again in a moment. (${error.cause?.code || error.message})`,
+    );
+  }
+}
+
+function reason(text) {
+  const raw = text.slice(0, 200) || "no explanation";
+  try {
+    const { error } = JSON.parse(text);
+    return (typeof error === "string" ? error : error?.message) || raw;
+  } catch {
+    return raw;
   }
 }
 

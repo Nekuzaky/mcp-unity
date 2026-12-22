@@ -47,4 +47,6 @@ The AI can read the same data with `get_stats`, and add `include_scene: true` to
 
 ## What it does not show
 
+It only shows what happened. To decide before keeping a change, turn on [Review AI changes](Review.md).
+
 The Scene highlight only covers objects the tools change through the normal paths. Code run with `execute_csharp` can change anything and is shown only as `AI working: execute_csharp`. Every call is in the [audit log](Security.md) either way.

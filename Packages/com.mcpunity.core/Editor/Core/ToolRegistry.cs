@@ -85,6 +85,7 @@ namespace McpUnity
                 ReadOnly = attr.ReadOnly,
                 Destructive = attr.Destructive,
                 Elevated = attr.Elevated,
+                Undoable = attr.Undoable,
                 Group = GroupOf(method.DeclaringType),
                 Handler = handler
             };

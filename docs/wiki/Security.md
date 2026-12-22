@@ -15,6 +15,8 @@ An MCP client connected to MCP Unity can do what a person at your keyboard can d
 | **Path rules** | Asset paths must start with `Assets/` or `Packages/`; `..`, `//` and invalid characters are refused; writes are limited to `Assets` and to embedded or local packages, never to the package cache; the resolved path must stay inside the project folder. |
 | **Bounded input** | Request bodies over 8 MB, chunked bodies and oversized headers are refused. Text assets over 2 MB are not written. |
 | **No hard deletes** | `delete_asset` moves to the trash. `delete_gameobject` is an Undo step. |
+| **Nothing replaced by accident** | A scene, material, prefab or text file that exists is only replaced with `overwrite: true`. |
+| **Review mode** | Optional. The AI's scene changes wait for **Accept** or **Reject** in the Editor, and tools that cannot be undone are refused. No tool can accept, reject or turn the mode off. See [Reviewing changes](Review.md). |
 
 ## Access levels
 
@@ -31,7 +33,7 @@ A tool you add yourself is *Standard* unless it is marked `Elevated = true` (see
 ## What it does not protect against
 
 - **Any process on your machine** can call the server without a token, like any localhost service. On a shared computer, use read-only mode or stop the server.
-- **Standard access can still end up running code.** `write_text_asset` can write a `.cs` file that Unity compiles and runs inside the Editor with your privileges, and `execute_menu_item` can run any menu command. Only Read-only is a real boundary; Standard keeps the AI away from the obvious code-running tools, not from every way to reach them. Treat Standard like a colleague with commit access.
+- **Standard access can still end up running code.** `write_text_asset` can write a `.cs` file that Unity compiles and runs inside the Editor with your privileges, and `execute_menu_item` can run any menu command. Review mode refuses both. Without it, only Read-only is a real boundary; Standard keeps the AI away from the obvious code-running tools, not from every way to reach them. Treat Standard like a colleague with commit access.
 - **Full access is arbitrary code.** `execute_csharp` runs with your user rights, so it can read and delete files outside the project, start programs and use the network. Use it on a project that is committed, never behind a tunnel, and read the audit log afterwards.
 - **A tunnel exposes your project** to whoever has the URL. The token is part of the URL, so the tunnel provider and the AI service can see it. Use Read-only when the AI only has to look, rotate the token afterwards and close the tunnel.
 - **The AI can be wrong or be misled.** Text it reads in your project, in the Console or on a web page can try to steer it. Keep a version control commit before a long session and review the diff.

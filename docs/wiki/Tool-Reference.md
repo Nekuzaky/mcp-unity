@@ -4,7 +4,7 @@
 
 Generated from the `[McpTool]` attributes by `docs/brand/gen_tool_reference.py`. Do not edit by hand.
 
-**read** tools never change the project and keep working in read-only mode. **write** tools can change it and are refused in read-only mode. **destructive** tools can lose work; they are flagged so clients can ask you to confirm. Tools marked **needs Full access** can run code, build or change packages: they are refused unless the Access level in the Server window is *Full access*.
+**read** tools never change the project and keep working in read-only mode. **write** tools can change it and are refused in read-only mode. **destructive** tools can lose work; they are flagged so clients can ask you to confirm. Tools marked **needs Full access** can run code, build or change packages: they are refused unless the Access level in the Server window is *Full access*. **reviewable** tools are the write tools that keep working while *[Review AI changes](Review.md)* is on.
 
 ## Scene
 
@@ -39,7 +39,7 @@ Find GameObjects in the open scenes by name, tag or component type.
 
 ### `create_gameobject`
 
-*write*
+*write, reviewable*
 
 Create a GameObject, empty or from a primitive, with optional parent, transform and components.
 
@@ -55,7 +55,7 @@ Create a GameObject, empty or from a primitive, with optional parent, transform 
 
 ### `delete_gameobject`
 
-*write, destructive*
+*write, destructive, reviewable*
 
 Delete a GameObject and its children from the scene. Undoable in the Editor.
 
@@ -65,7 +65,7 @@ Delete a GameObject and its children from the scene. Undoable in the Editor.
 
 ### `duplicate_gameobject`
 
-*write*
+*write, reviewable*
 
 Duplicate a GameObject with its children.
 
@@ -76,7 +76,7 @@ Duplicate a GameObject with its children.
 
 ### `update_gameobject`
 
-*write*
+*write, reviewable*
 
 Change the name, active state, tag, layer or static flag of a GameObject.
 
@@ -91,7 +91,7 @@ Change the name, active state, tag, layer or static flag of a GameObject.
 
 ### `set_transform`
 
-*write*
+*write, reviewable*
 
 Set position, rotation (euler degrees) and scale of a GameObject. Only the given values change.
 
@@ -105,7 +105,7 @@ Set position, rotation (euler degrees) and scale of a GameObject. Only the given
 
 ### `set_parent`
 
-*write*
+*write, reviewable*
 
 Reparent a GameObject. Omit parent to move it to the scene root.
 
@@ -156,6 +156,7 @@ Create a new scene and save it at a path.
 | `path` (required) | string | Where to save, e.g. Assets/Scenes/Level1.unity. |
 | `empty` | boolean | Create without the default camera and light (default false). |
 | `discard_changes` | boolean | Allow replacing scenes with unsaved changes (default false). |
+| `overwrite` | boolean | Replace a scene that already exists at this path (default false). |
 
 ## Components
 
@@ -163,7 +164,7 @@ Create a new scene and save it at a path.
 
 ### `add_component`
 
-*write*
+*write, reviewable*
 
 Add a component to a GameObject.
 
@@ -174,7 +175,7 @@ Add a component to a GameObject.
 
 ### `remove_component`
 
-*write, destructive*
+*write, destructive, reviewable*
 
 Remove a component from a GameObject.
 
@@ -200,7 +201,7 @@ Read the serialized properties of a component, a GameObject or an asset, with th
 
 ### `set_properties`
 
-*write*
+*write, reviewable*
 
 Set serialized properties on a component, a GameObject or an asset. Values: numbers, booleans, strings, [x,y,z] vectors, [r,g,b,a] or '#RRGGBB' colors, enum names, asset paths or object paths for references, null to clear.
 
@@ -252,12 +253,13 @@ Read a text asset such as a C# script, shader, JSON, markdown or a YAML scene.
 
 *write, destructive*
 
-Create or overwrite a text asset (script, shader, JSON...). Creates missing folders and imports the file. Writing a .cs file triggers a recompile and restarts this server.
+Create a text asset (script, shader, JSON...), or replace one with overwrite: true. Creates missing folders and imports the file. Writing a .cs file triggers a recompile and restarts this server.
 
 | Argument | Type | Description |
 | --- | --- | --- |
 | `path` (required) | string | Asset path, e.g. Assets/Scripts/Player.cs. |
 | `content` (required) | string | Full file content. |
+| `overwrite` | boolean | Replace the file if it already exists (default false). |
 
 ### `create_folder`
 
@@ -309,10 +311,11 @@ Create a material asset with the project's default shader or a named one.
 | `path` (required) | string | Asset path ending in .mat. |
 | `shader` | string | Shader name, e.g. Universal Render Pipeline/Lit. Default: the render pipeline's default. |
 | `color` | array | [r, g, b, a] or '#RRGGBB'. |
+| `overwrite` | boolean | Replace the material if it already exists (default false). |
 
 ### `instantiate_prefab`
 
-*write*
+*write, reviewable*
 
 Place a prefab instance in the open scene.
 
@@ -332,6 +335,7 @@ Save a scene GameObject as a prefab asset and connect it.
 | --- | --- | --- |
 | `target` (required) | string | Path or id of the GameObject. |
 | `path` (required) | string | Prefab asset path ending in .prefab. |
+| `overwrite` | boolean | Replace the prefab if it already exists (default false). |
 
 ## Editor
 
@@ -396,7 +400,7 @@ No arguments.
 
 ### `set_selection`
 
-*write*
+*write, reviewable*
 
 Select GameObjects in the Editor, or assets by path.
 

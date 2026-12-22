@@ -44,6 +44,7 @@ namespace McpUnity
         public int Port { get; private set; }
         public DateTime StartedAt { get; private set; }
         public string LastError { get; private set; }
+        public string Project { get; set; } = string.Empty;
         public int RequestCount;
 
         public static ToolRegistry Registry { get; private set; }
@@ -272,6 +273,7 @@ namespace McpUnity
             {
                 { "name", McpInfo.Name },
                 { "version", McpInfo.Version },
+                { "project", Project },
                 { "tools", dispatcher.ToolCount },
                 { "ignored_errors", McpLog.IgnoredCount }
             };

@@ -41,6 +41,7 @@ namespace McpUnity
             DrawTitle(width);
             DrawAccess(width);
             DrawActivity(width);
+            DrawReview(width);
             DrawToggles(width);
         }
 
@@ -80,6 +81,16 @@ namespace McpUnity
             Icon(new Rect(bolt.x, bolt.y + 1f, 13f, 13f), working ? "lightning-charge-fill" : "crosshair", tint);
             GUILayout.Label(Describe(working), EditorStyles.miniLabel);
             GUILayout.EndHorizontal();
+        }
+
+        static void DrawReview(GUILayoutOption width)
+        {
+            if (McpReview.Pending) GUILayout.Label(McpReview.Changes.Count + " to review at the bottom of the view", EditorStyles.miniBoldLabel, width);
+            using (new EditorGUI.DisabledScope(McpReview.Pending))
+            {
+                var wanted = GUILayout.Toggle(McpSettings.ReviewChanges, " Review AI changes", EditorStyles.miniButton, width);
+                if (wanted != McpSettings.ReviewChanges) McpSettings.ReviewChanges = wanted;
+            }
         }
 
         static void DrawToggles(GUILayoutOption width)

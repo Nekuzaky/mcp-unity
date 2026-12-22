@@ -45,6 +45,12 @@ namespace McpUnity
             }
         }
 
+        public static void RefuseToReplace(string path, bool overwrite)
+        {
+            if (overwrite || AssetDatabase.GetMainAssetTypeAtPath(path) == null && !File.Exists(AssetPaths.ToDiskPath(path))) return;
+            throw new McpToolException(path + " already exists. Pass overwrite: true to replace it, or choose another path.");
+        }
+
         [McpTool("find_assets", "Search project assets with the Project window syntax, e.g. 't:Material Red' or 't:Prefab l:Enemy'.", ReadOnly = true)]
         [McpParam("filter", "string", "AssetDatabase search filter.", true)]
         [McpParam("folders", "array", "Folders to search in, e.g. [\"Assets/Prefabs\"]. Default: the whole project.")]
@@ -78,9 +84,10 @@ namespace McpUnity
             return text.Substring(0, max) + "\n[truncated: " + (text.Length - max) + " more characters]";
         }
 
-        [McpTool("write_text_asset", "Create or overwrite a text asset (script, shader, JSON...). Creates missing folders and imports the file. Writing a .cs file triggers a recompile and restarts this server.", Destructive = true)]
+        [McpTool("write_text_asset", "Create a text asset (script, shader, JSON...), or replace one with overwrite: true. Creates missing folders and imports the file. Writing a .cs file triggers a recompile and restarts this server.", Destructive = true)]
         [McpParam("path", "string", "Asset path, e.g. Assets/Scripts/Player.cs.", true)]
         [McpParam("content", "string", "Full file content.", true)]
+        [McpParam("overwrite", "boolean", "Replace the file if it already exists (default false).")]
         static object WriteTextAsset(ToolArgs a)
         {
             var path = AssetPaths.Writable(a.RequireStr("path"));
@@ -88,10 +95,12 @@ namespace McpUnity
             if (Encoding.UTF8.GetByteCount(content) > MaxWriteBytes) throw new McpToolException("Content is larger than 2 MB.");
             var disk = AssetPaths.ToDiskPath(path);
             var existed = File.Exists(disk);
+            if (existed && File.ReadAllText(disk) == content) return path + " already has this content.";
+            RefuseToReplace(path, a.Bool("overwrite"));
             Directory.CreateDirectory(Path.GetDirectoryName(disk));
             File.WriteAllText(disk, content, new UTF8Encoding(false));
             AssetDatabase.ImportAsset(path);
-            var note = path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? " Scripts will recompile; the server restarts, call get_editor_state until compiling is false." : string.Empty;
+            var note = path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? " Scripts will recompile and the server may restart: call get_editor_state until compiling is false, then get_console_logs with level error." : string.Empty;
             return (existed ? "Updated " : "Created ") + path + "." + note;
         }
 
@@ -138,10 +147,12 @@ namespace McpUnity
         [McpParam("path", "string", "Asset path ending in .mat.", true)]
         [McpParam("shader", "string", "Shader name, e.g. Universal Render Pipeline/Lit. Default: the render pipeline's default.")]
         [McpParam("color", "array", "[r, g, b, a] or '#RRGGBB'.")]
+        [McpParam("overwrite", "boolean", "Replace the material if it already exists (default false).")]
         static object CreateMaterial(ToolArgs a)
         {
             var path = AssetPaths.Writable(a.RequireStr("path"));
             if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) throw new McpToolException("A material path must end with .mat.");
+            RefuseToReplace(path, a.Bool("overwrite"));
             Shader shader;
             if (a.Has("shader"))
             {
@@ -160,7 +171,7 @@ namespace McpUnity
             return new Dictionary<string, object> { { "path", path }, { "shader", shader.name } };
         }
 
-        [McpTool("instantiate_prefab", "Place a prefab instance in the open scene.")]
+        [McpTool("instantiate_prefab", "Place a prefab instance in the open scene.", Undoable = true)]
         [McpParam("path", "string", "Prefab asset path.", true)]
         [McpParam("parent", "string", "Path or id of the parent.")]
         [McpParam("position", "array", "[x, y, z] local position.")]
@@ -173,6 +184,7 @@ namespace McpUnity
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             Undo.RegisterCreatedObjectUndo(instance, "MCP instantiate " + prefab.name);
             if (a.Vec3("position") is Vector3 p) instance.transform.localPosition = p;
+            McpReview.Created(instance);
             Targets.MarkDirty(instance);
             return Targets.Describe(instance, true);
         }
@@ -180,11 +192,13 @@ namespace McpUnity
         [McpTool("create_prefab", "Save a scene GameObject as a prefab asset and connect it.")]
         [McpParam("target", "string", "Path or id of the GameObject.", true)]
         [McpParam("path", "string", "Prefab asset path ending in .prefab.", true)]
+        [McpParam("overwrite", "boolean", "Replace the prefab if it already exists (default false).")]
         static object CreatePrefab(ToolArgs a)
         {
             var go = Targets.Require(a.RequireStr("target"));
             var path = AssetPaths.Writable(a.RequireStr("path"));
             if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) throw new McpToolException("A prefab path must end with .prefab.");
+            RefuseToReplace(path, a.Bool("overwrite"));
             EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
             var saved = PrefabUtility.SaveAsPrefabAssetAndConnect(go, path, InteractionMode.AutomatedAction);
             if (saved == null) throw new McpToolException("Could not create the prefab at " + path);
