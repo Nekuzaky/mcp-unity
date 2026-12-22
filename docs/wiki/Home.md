@@ -1,6 +1,6 @@
-# MCP Unity
+# RavenLink
 
-MCP Unity runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor, so Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can read and edit your project.
+RavenLink runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor, so Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can read and edit your project.
 
 - [Getting started](Getting-Started.md): install, check that it runs, first prompts.
 - [Clients](Clients.md): Claude Code, Claude Desktop, Cursor, VS Code and ChatGPT.

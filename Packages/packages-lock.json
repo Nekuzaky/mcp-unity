@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.mcpunity.core": {
-      "version": "file:com.mcpunity.core",
+    "com.ravenlink.core": {
+      "version": "file:com.ravenlink.core",
       "depth": 0,
       "source": "embedded",
       "dependencies": {

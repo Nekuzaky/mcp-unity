@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "Packages" / "com.mcpunity.core"
+PACKAGE = ROOT / "Packages" / "com.ravenlink.core"
 
 MAX_FUNCTION_LINES = 60
 CHECK_THRESHOLD_LINES = 12

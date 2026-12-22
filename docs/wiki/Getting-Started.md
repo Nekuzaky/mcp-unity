@@ -5,14 +5,14 @@
 Package Manager → `+` → *Add package from git URL…*
 
 ```
-https://github.com/Nekuzaky/mcp-unity.git?path=/Packages/com.mcpunity.core
+https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core
 ```
 
 The URL has no version tag, so it follows the `main` branch: Package Manager offers new commits through **Update**. To freeze a release, add `#v0.2.0` (or any tag) to the end of the URL. Unity 2022.3 LTS or newer.
 
 ## The server starts by itself
 
-When the Editor loads the project, MCP Unity starts listening on `http://127.0.0.1:8090/mcp`. Open **Tools → MCP Unity → Server**:
+When the Editor loads the project, RavenLink starts listening on `http://127.0.0.1:8090/mcp`. Open **Tools → RavenLink → Server**:
 
 - the green dot and the port tell you it is running;
 - **Port** changes the port for this project (stored per project, in your user preferences, not in the repository). Press Stop then Start to apply it;
@@ -30,7 +30,7 @@ curl http://127.0.0.1:8090/health
 ```
 
 ```json
-{"name":"mcp-unity","version":"0.2.0","tools":45}
+{"name":"ravenlink","version":"0.2.0","tools":45}
 ```
 
 A full handshake, as any client would do it:

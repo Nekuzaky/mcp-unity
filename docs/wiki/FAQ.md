@@ -22,7 +22,7 @@ The second one finds port 8090 taken, listens on the next free port instead (809
 
 ## "No free port" warning
 
-Twenty ports in a row are in use. Pick another range in **Tools → MCP Unity → Server**, press Apply, then Start.
+Twenty ports in a row are in use. Pick another range in **Tools → RavenLink → Server**, press Apply, then Start.
 
 ## Can two projects share a port?
 
@@ -54,4 +54,4 @@ A name or path that matches several objects is refused, and the message lists ea
 
 ## How do I see what the AI did?
 
-**Tools → MCP Unity → Server → Recent calls** lists every call with its duration and error. Scene edits are also Undo steps (*Edit → Undo History*), and version control shows the rest. To decide before keeping them, turn on [Review AI changes](Review.md).
+**Tools → RavenLink → Server → Recent calls** lists every call with its duration and error. Scene edits are also Undo steps (*Edit → Undo History*), and version control shows the rest. To decide before keeping them, turn on [Review AI changes](Review.md).

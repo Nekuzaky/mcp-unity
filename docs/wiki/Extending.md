@@ -3,7 +3,7 @@
 Any static method in your project can become a tool. The package finds them when scripts compile; there is nothing to register.
 
 ```csharp
-using McpUnity;
+using RavenLink;
 using UnityEditor;
 using UnityEngine;
 
@@ -41,7 +41,7 @@ static class LevelTools
 
 ## The method
 
-The signature is fixed: `static object Name(ToolArgs args)`, any visibility, in any class. Put the script in an `Editor` folder (it uses `UnityEditor`, so it must stay out of player builds); if your Editor code lives in its own assembly definition, add `McpUnity.Editor` to its references. Tool names are lowercase with underscores and must be unique: a duplicate is ignored and reported in the Console.
+The signature is fixed: `static object Name(ToolArgs args)`, any visibility, in any class. Put the script in an `Editor` folder (it uses `UnityEditor`, so it must stay out of player builds); if your Editor code lives in its own assembly definition, add `RavenLink.Editor` to its references. Tool names are lowercase with underscores and must be unique: a duplicate is ignored and reported in the Console.
 
 Tools run on the Editor's main thread, one at a time, so Unity APIs are safe to call. Keep them short: a request times out after 60 seconds.
 

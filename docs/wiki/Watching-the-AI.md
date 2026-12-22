@@ -21,7 +21,7 @@ Each mark is a glowing box with corner brackets and a label such as `~ set_trans
 
 ## The status overlay
 
-The Scene view has an **MCP Unity** overlay (open the overlay menu in the Scene view if it is hidden). It shows:
+The Scene view has an **RavenLink** overlay (open the overlay menu in the Scene view if it is hidden). It shows:
 
 - the logo, whether the server is running and its port;
 - the access level: Read-only, Standard or Full access;
@@ -32,7 +32,7 @@ It is the only feedback you need with the Server window closed. When a client co
 
 ## The Graphics tab
 
-**Tools → MCP Unity → Server → Graphics** shows:
+**Tools → RavenLink → Server → Graphics** shows:
 
 | Card | What it tells you |
 | --- | --- |

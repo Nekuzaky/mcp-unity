@@ -1,0 +1,31 @@
+{
+  "name": "com.ravenlink.core",
+  "version": "0.2.0",
+  "displayName": "RavenLink",
+  "description": "Let Claude Code, ChatGPT and any MCP client drive the Unity Editor. A local Model Context Protocol server inside the Editor with 45 tools for scenes, GameObjects, components, assets, scripts, the Console, Play Mode, screenshots, performance stats, C# execution, builds, tests and packages. Pure C#, no Node or Python to install, localhost only, a live view of what the AI changes, with three access levels, an audit log and a token for tunnels.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  },
+  "documentationUrl": "https://github.com/Nekuzaky/ravenlink/blob/main/Packages/com.ravenlink.core/README.md",
+  "changelogUrl": "https://github.com/Nekuzaky/ravenlink/blob/main/Packages/com.ravenlink.core/CHANGELOG.md",
+  "licensesUrl": "https://github.com/Nekuzaky/ravenlink/blob/main/Packages/com.ravenlink.core/LICENSE.md",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "claude",
+    "claude-code",
+    "chatgpt",
+    "llm",
+    "agent",
+    "editor",
+    "automation",
+    "tools"
+  ],
+  "author": {
+    "name": "Nekuzaky",
+    "url": "https://github.com/Nekuzaky"
+  }
+}

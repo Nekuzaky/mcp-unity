@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "Packages/com.mcpunity.core/**"
+      - "Packages/com.ravenlink.core/**"
       - ".github/workflows/tests.yml"
       - "docs/brand/check_rules.py"
   pull_request:
     paths:
-      - "Packages/com.mcpunity.core/**"
+      - "Packages/com.ravenlink.core/**"
   workflow_dispatch:
 
 concurrency:
@@ -30,11 +30,11 @@ jobs:
         shell: bash
         run: |
           # Git installs are read-only: Unity ignores any file or folder without a .meta.
-          cd Packages/com.mcpunity.core
+          cd Packages/com.ravenlink.core
           missing=0
           while IFS= read -r -d '' path; do
             case "$path" in *.meta) continue ;; esac
-            if [ ! -f "$path.meta" ]; then echo "::error file=Packages/com.mcpunity.core/${path#./}::missing .meta"; missing=1; fi
+            if [ ! -f "$path.meta" ]; then echo "::error file=Packages/com.ravenlink.core/${path#./}::missing .meta"; missing=1; fi
           done < <(find . -mindepth 1 \( -name '*~' -o -name '.*' \) -prune -o -print0)
           exit $missing
 
@@ -42,10 +42,10 @@ jobs:
         shell: bash
         run: |
           # Unity may install the package without Git LFS: a pointer file breaks the asset import.
-          cd Packages/com.mcpunity.core
+          cd Packages/com.ravenlink.core
           pointers=$(grep -rlI --exclude='*.meta' '^version https://git-lfs.github.com/spec/' . || true)
           if [ -n "$pointers" ]; then
-            echo "$pointers" | while read -r f; do echo "::error file=Packages/com.mcpunity.core/${f#./}::stored as a Git LFS pointer"; done
+            echo "$pointers" | while read -r f; do echo "::error file=Packages/com.ravenlink.core/${f#./}::stored as a Git LFS pointer"; done
             exit 1
           fi
 
@@ -83,8 +83,8 @@ jobs:
       - uses: actions/cache@v4
         if: steps.license.outputs.available == 'true'
         with:
-          path: Packages/com.mcpunity.core/Library
-          key: Library-${{ matrix.unityVersion }}-${{ hashFiles('Packages/com.mcpunity.core/**/*.cs') }}
+          path: Packages/com.ravenlink.core/Library
+          key: Library-${{ matrix.unityVersion }}-${{ hashFiles('Packages/com.ravenlink.core/**/*.cs') }}
           restore-keys: Library-${{ matrix.unityVersion }}-
 
       - name: Run package tests
@@ -92,7 +92,7 @@ jobs:
         uses: game-ci/unity-test-runner@v4
         with:
           packageMode: true
-          projectPath: Packages/com.mcpunity.core
+          projectPath: Packages/com.ravenlink.core
           unityVersion: ${{ matrix.unityVersion }}
           testMode: all
           githubToken: ${{ secrets.GITHUB_TOKEN }}
@@ -119,4 +119,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --check "Packages/com.mcpunity.core/Bridge~/mcp-unity-bridge.mjs"
+      - run: node --check "Packages/com.ravenlink.core/Bridge~/ravenlink-bridge.mjs"

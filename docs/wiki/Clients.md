@@ -1,8 +1,8 @@
 # Clients
 
-MCP Unity speaks the Streamable HTTP transport of MCP on `POST /mcp`. Clients that only speak stdio use the bundled bridge.
+RavenLink speaks the Streamable HTTP transport of MCP on `POST /mcp`. Clients that only speak stdio use the bundled bridge.
 
-The commands below use port 8090. **Tools → MCP Unity → Server** shows them with your port and the right path to the bridge.
+The commands below use port 8090. **Tools → RavenLink → Server** shows them with your port and the right path to the bridge.
 
 ## Claude Code
 
@@ -27,21 +27,21 @@ Run `/mcp` inside Claude Code to see the server and its tools.
 
 ## Claude Desktop
 
-Claude Desktop starts MCP servers as local processes, so it uses the stdio bridge in the package (`Bridge~/mcp-unity-bridge.mjs`, Node 18 or newer, no dependencies). Add this to `claude_desktop_config.json` with the real path from the Server window:
+Claude Desktop starts MCP servers as local processes, so it uses the stdio bridge in the package (`Bridge~/ravenlink-bridge.mjs`, Node 18 or newer, no dependencies). Add this to `claude_desktop_config.json` with the real path from the Server window:
 
 ```json
 {
   "mcpServers": {
     "unity": {
       "command": "node",
-      "args": ["C:/Users/you/MyProject/Library/PackageCache/com.mcpunity.core@abc123/Bridge~/mcp-unity-bridge.mjs"],
-      "env": { "MCP_UNITY_URL": "http://127.0.0.1:8090/mcp" }
+      "args": ["C:/Users/you/MyProject/Library/PackageCache/com.ravenlink.core@abc123/Bridge~/ravenlink-bridge.mjs"],
+      "env": { "RAVENLINK_URL": "http://127.0.0.1:8090/mcp" }
     }
   }
 }
 ```
 
-The bridge waits and retries while Unity recompiles, and answers with a readable error if Unity is not running. `MCP_UNITY_TOKEN`, `MCP_UNITY_RETRIES` and `MCP_UNITY_RETRY_DELAY_MS` are optional.
+The bridge waits and retries while Unity recompiles, and answers with a readable error if Unity is not running. `RAVENLINK_TOKEN`, `RAVENLINK_RETRIES` and `RAVENLINK_RETRY_DELAY_MS` are optional.
 
 ## Cursor
 
@@ -61,7 +61,7 @@ The bridge waits and retries while Unity recompiles, and answers with a readable
 
 ## ChatGPT
 
-ChatGPT runs in the cloud, so it cannot reach `127.0.0.1`. It needs a public HTTPS address that forwards to your Editor, and MCP Unity refuses forwarded requests that do not carry the token.
+ChatGPT runs in the cloud, so it cannot reach `127.0.0.1`. It needs a public HTTPS address that forwards to your Editor, and RavenLink refuses forwarded requests that do not carry the token.
 
 1. Open a tunnel to the port. With Cloudflare's quick tunnels:
 
@@ -71,7 +71,7 @@ ChatGPT runs in the cloud, so it cannot reach `127.0.0.1`. It needs a public HTT
 
    It prints an address like `https://example-words.trycloudflare.com`. Any tunnel that forwards HTTPS to a local port works (ngrok, Tailscale Funnel).
 
-2. Copy the token from **Tools → MCP Unity → Server** (Show, Copy).
+2. Copy the token from **Tools → RavenLink → Server** (Show, Copy).
 
 3. In ChatGPT, add a custom MCP connector (it lives behind Developer mode, and the menu names change between releases) with the URL
 

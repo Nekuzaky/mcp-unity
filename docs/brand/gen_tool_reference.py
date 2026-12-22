@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EDITOR = ROOT / "Packages" / "com.mcpunity.core" / "Editor"
+EDITOR = ROOT / "Packages" / "com.ravenlink.core" / "Editor"
 OUT = ROOT / "docs" / "wiki" / "Tool-Reference.md"
 
 STR = r'"((?:[^"\\]|\\.)*)"'

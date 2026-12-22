@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="MCP Unity, let Claude Code, ChatGPT and any MCP client drive the Unity Editor" width="100%">
+  <img src="docs/images/banner.png" alt="RavenLink, let Claude Code, ChatGPT and any MCP client drive the Unity Editor" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nekuzaky/mcp-unity/actions/workflows/tests.yml"><img src="https://github.com/Nekuzaky/mcp-unity/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Nekuzaky/ravenlink/actions/workflows/tests.yml"><img src="https://github.com/Nekuzaky/ravenlink/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Unity-2022.3%2B-222?logo=unity" alt="Unity 2022.3+">
   <img src="https://img.shields.io/badge/MCP-2025--06--18-5b8fd6" alt="MCP 2025-06-18">
   <img src="https://img.shields.io/badge/server-pure%20C%23-2ea44f" alt="Pure C#">
@@ -27,10 +27,10 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 ```
 
 <p align="center">
-  <img src="docs/images/server-window.png" width="420" alt="The MCP Unity window: server status, live activity graph and settings">
+  <img src="docs/images/server-window.png" width="420" alt="The RavenLink window: server status, live activity graph and settings">
 </p>
 
-**MCP Unity runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor.** Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can then read and edit your scenes, GameObjects, components, assets and scripts, read the Console, enter Play Mode and look at the result through screenshots. It is a normal Unity package: add it, press nothing, connect.
+**RavenLink runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor.** Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can then read and edit your scenes, GameObjects, components, assets and scripts, read the Console, enter Play Mode and look at the result through screenshots. It is a normal Unity package: add it, press nothing, connect.
 
 - **No Node, no Python, no bridge process.** The server is C# in the Editor and speaks MCP over local HTTP. Claude Code connects to it directly.
 - **45 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo, screenshots and performance stats, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
@@ -49,23 +49,23 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 Package Manager → `+` → *Add package from git URL…*
 
 ```
-https://github.com/Nekuzaky/mcp-unity.git?path=/Packages/com.mcpunity.core
+https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core
 ```
 
 Or add it to `Packages/manifest.json`:
 
 ```json
-"com.mcpunity.core": "https://github.com/Nekuzaky/mcp-unity.git?path=/Packages/com.mcpunity.core"
+"com.ravenlink.core": "https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core"
 ```
 
-Requires Unity 2022.3 LTS or newer. The server starts with the Editor. Open **Tools → MCP Unity → Server** to see its state, change the port and copy the connection commands.
+Requires Unity 2022.3 LTS or newer. The server starts with the Editor. Open **Tools → RavenLink → Server** to see its state, change the port and copy the connection commands.
 
 ## Connect a client
 
 | Client | How |
 | --- | --- |
 | **Claude Code** | `claude mcp add --transport http unity http://127.0.0.1:8090/mcp`, or let the window write a `.mcp.json` the whole team shares. |
-| **Claude Desktop** | Add the `node` bridge from **Tools → MCP Unity → Server** to `claude_desktop_config.json`. |
+| **Claude Desktop** | Add the `node` bridge from **Tools → RavenLink → Server** to `claude_desktop_config.json`. |
 | **Cursor / VS Code** | `{"mcpServers": {"unity": {"url": "http://127.0.0.1:8090/mcp"}}}` in `.cursor/mcp.json`, or `.vscode/mcp.json` with `"type": "http"`. |
 | **ChatGPT** | Needs a public HTTPS address: run a tunnel to the port and add the connector with the token. [Step by step](docs/wiki/Clients.md#chatgpt). |
 
@@ -86,14 +86,14 @@ Then ask for something: *"List the scene hierarchy"*, *"Make the enemy prefab sl
 
 ## Documentation
 
-**[`docs/wiki`](docs/wiki)**: [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [Tool reference](docs/wiki/Tool-Reference.md) · [Security](docs/wiki/Security.md) · [Extending](docs/wiki/Extending.md) · [FAQ](docs/wiki/FAQ.md). The [package README](Packages/com.mcpunity.core/README.md) is a one-page tour.
+**[`docs/wiki`](docs/wiki)**: [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [Tool reference](docs/wiki/Tool-Reference.md) · [Security](docs/wiki/Security.md) · [Extending](docs/wiki/Extending.md) · [FAQ](docs/wiki/FAQ.md). The [package README](Packages/com.ravenlink.core/README.md) is a one-page tour.
 
-[Changelog](Packages/com.mcpunity.core/CHANGELOG.md) · [Contributing](Packages/com.mcpunity.core/CONTRIBUTING.md) · [Security policy](SECURITY.md) · MIT license
+[Changelog](Packages/com.ravenlink.core/CHANGELOG.md) · [Contributing](Packages/com.ravenlink.core/CONTRIBUTING.md) · [Security policy](SECURITY.md) · MIT license
 
 ## Support
 
-MCP Unity is free and MIT licensed. If it saves you time, you can support its development through [GitHub Sponsors](https://github.com/sponsors/nekuzaky) or [Buy Me a Coffee](https://buymeacoffee.com/nekuzaky).
+RavenLink is free and MIT licensed. If it saves you time, you can support its development through [GitHub Sponsors](https://github.com/sponsors/nekuzaky) or [Buy Me a Coffee](https://buymeacoffee.com/nekuzaky).
 
 ---
 
-This repository is the development project. The package itself is in [`Packages/com.mcpunity.core`](Packages/com.mcpunity.core).
+This repository is the development project. The package itself is in [`Packages/com.ravenlink.core`](Packages/com.ravenlink.core).

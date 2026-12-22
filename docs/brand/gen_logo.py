@@ -9,7 +9,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 WORK = ROOT / "docs" / "brand" / ".icons"
-PACKAGE = ROOT / "Packages" / "com.mcpunity.core"
+PACKAGE = ROOT / "Packages" / "com.ravenlink.core"
 
 META = """fileFormatVersion: 2
 guid: {guid}
@@ -55,7 +55,7 @@ def main():
     image.save(docs_logo)
     editor_dir = PACKAGE / "Editor" / "Icons"
     editor_dir.mkdir(parents=True, exist_ok=True)
-    editor_logo = editor_dir / "mcp_logo.png"
+    editor_logo = editor_dir / "ravenlink_logo.png"
     image.resize((128, 128), Image.LANCZOS).save(editor_logo)
     meta = editor_logo.with_name(editor_logo.name + ".meta")
     if not meta.exists():

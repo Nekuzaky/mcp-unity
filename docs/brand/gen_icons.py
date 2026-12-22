@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITE = Path(r"D:\P\nekuzaky.com\frontend\node_modules\bootstrap-icons\bootstrap-icons.svg")
-OUT = ROOT / "Packages" / "com.mcpunity.core" / "Editor" / "Icons" / "Glyphs"
+OUT = ROOT / "Packages" / "com.ravenlink.core" / "Editor" / "Icons" / "Glyphs"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 SIZE = 64
 COLUMNS = 8
