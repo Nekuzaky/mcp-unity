@@ -17,16 +17,17 @@ Each mark is a glowing box with corner brackets and a label such as `~ set_trans
 
 **Cinematic effects** (on by default) add a scan sweeping each new mark, a trail linking the objects in the order the AI worked on them, a cursor that glides to the latest one, and a banner at the top of the view with the running tool and the last calls.
 
-**Show the AI at work** switches everything off. **Follow with the camera** makes the Scene view frame each object the AI changes; it is off by default. All three are in the overlay and in the Graphics tab.
+**Show the AI at work** switches everything off. **Follow with the camera** makes the Scene view frame each object the AI changes; it is off by default. All three are in the overlay and on the Dashboard.
 
 ## The status overlay
 
-The Scene view has an **RavenLink** overlay (open the overlay menu in the Scene view if it is hidden). It shows:
+The Scene view has a **RavenLink** overlay (open the overlay menu in the Scene view if it is hidden). It shows:
 
 - the logo, whether the server is running and its port;
 - the access level: Read-only, Standard or Full access;
 - what the AI is doing now (`AI working: create_gameobject`), or when its last call was;
-- the three toggles above.
+- the three toggles above;
+- the **Review AI changes** switch, and how many changes are waiting.
 
 It is the only feedback you need with the Server window closed. When a client connects, the Console also logs its name once.
 

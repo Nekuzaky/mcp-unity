@@ -53,7 +53,7 @@ See [GameCI activation](https://game.ci/docs/github/activation). Without these s
 
 ## Reporting bugs
 
-Open an issue with: Unity version, package version, the client you use, what you asked and the tool call that went wrong (the **Recent calls** list in **Tools → RavenLink → Server** shows it). A way around the token or read-only checks is a security issue: report it privately, see [SECURITY.md](../../SECURITY.md).
+Open an issue with: Unity version, package version, the client you use, what you asked and the tool call that went wrong (the **Activity** tab of **Tools → RavenLink → Server** shows it). A way around the token or read-only checks is a security issue: report it privately, see [SECURITY.md](../../SECURITY.md).
 
 ## Release process (maintainers)
 

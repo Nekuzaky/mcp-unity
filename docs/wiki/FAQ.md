@@ -1,5 +1,9 @@
 # FAQ
 
+## I had MCP Unity installed
+
+RavenLink is its new name, and it is installed as a new package: see [Coming from MCP Unity](Getting-Started.md#coming-from-mcp-unity).
+
 ## Do I need Node or Python?
 
 No. The server is C# in the Editor. Only the optional stdio bridge for Claude Desktop needs Node 18 or newer.
@@ -10,7 +14,7 @@ The server stops before Unity reloads scripts and starts again afterwards on the
 
 ## Does it work in Play Mode?
 
-Yes. Tools run on the main thread and edit the running scene. Those changes vanish when Play Mode ends, like any Play Mode edit. `play_mode` starts and stops it, and returns before Unity finishes the transition.
+Yes. Tools run on the main thread and edit the running scene. Those changes vanish when Play Mode ends, like any Play Mode edit. Each scene change made then comes back with a note that it will be lost, and in [review mode](Review.md) the write tools are refused until you stop. `play_mode` starts and stops it, and returns before Unity finishes the transition.
 
 ## Calls are slow when Unity is in the background
 
@@ -30,7 +34,17 @@ No. Give each project its own port; it is stored per project.
 
 ## Does the AI see my console errors?
 
-`get_console_logs` returns what the Console received since the last script reload, filtered by level or text. The buffer keeps the latest 500 messages and is emptied by `clear_console`.
+`get_console_logs` returns what the Console received since the last script reload, script compile errors included, filtered by level or text. The buffer keeps the latest 500 messages and is emptied by `clear_console`.
+
+## Why was a call refused?
+
+The message says why. The usual reasons:
+
+- the access level does not allow the tool;
+- [review mode](Review.md) is on and the tool cannot be undone;
+- an argument is misspelled: an unknown argument is refused, not ignored;
+- a file already exists and `overwrite: true` was not passed;
+- a name matches several objects.
 
 ## Can I stop the AI from running code?
 
@@ -54,4 +68,4 @@ A name or path that matches several objects is refused, and the message lists ea
 
 ## How do I see what the AI did?
 
-**Tools → RavenLink → Server → Recent calls** lists every call with its duration and error. Scene edits are also Undo steps (*Edit → Undo History*), and version control shows the rest. To decide before keeping them, turn on [Review AI changes](Review.md).
+**Tools → RavenLink → Server → Activity** lists the latest calls with their duration and error, and the [audit log](Security.md) keeps them all. Scene edits are also Undo steps (*Edit → Undo History*), and version control shows the rest. To decide before keeping them, turn on [Review AI changes](Review.md).

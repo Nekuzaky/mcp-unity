@@ -98,7 +98,7 @@ The server binds to `127.0.0.1` and `::1`, refuses requests carrying a browser `
 
 ## Documentation
 
-[Getting started](../../docs/wiki/Getting-Started.md) · [Clients](../../docs/wiki/Clients.md) · [Tool reference](../../docs/wiki/Tool-Reference.md) · [Reviewing changes](../../docs/wiki/Review.md) · [Security](../../docs/wiki/Security.md) · [Extending](../../docs/wiki/Extending.md) · [FAQ](../../docs/wiki/FAQ.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Getting started](../../docs/wiki/Getting-Started.md) · [Clients](../../docs/wiki/Clients.md) · [Tool reference](../../docs/wiki/Tool-Reference.md) · [Reviewing changes](../../docs/wiki/Review.md) · [Watching the AI](../../docs/wiki/Watching-the-AI.md) · [Security](../../docs/wiki/Security.md) · [Extending](../../docs/wiki/Extending.md) · [FAQ](../../docs/wiki/FAQ.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 

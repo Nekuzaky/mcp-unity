@@ -58,6 +58,8 @@ Or add it to `Packages/manifest.json`:
 "com.ravenlink.core": "https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core"
 ```
 
+Coming from MCP Unity 0.2.0? It cannot be updated in place: [replace the package](docs/wiki/Getting-Started.md#coming-from-mcp-unity).
+
 Requires Unity 2022.3 LTS or newer. The server starts with the Editor. Open **Tools → RavenLink → Server** to see its state, change the port and copy the connection commands.
 
 ## Connect a client
@@ -86,7 +88,7 @@ Then ask for something: *"List the scene hierarchy"*, *"Make the enemy prefab sl
 
 ## Documentation
 
-**[`docs/wiki`](docs/wiki)**: [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [Tool reference](docs/wiki/Tool-Reference.md) · [Security](docs/wiki/Security.md) · [Extending](docs/wiki/Extending.md) · [FAQ](docs/wiki/FAQ.md). The [package README](Packages/com.ravenlink.core/README.md) is a one-page tour.
+**[`docs/wiki`](docs/wiki)**: [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [Tool reference](docs/wiki/Tool-Reference.md) · [Reviewing changes](docs/wiki/Review.md) · [Watching the AI](docs/wiki/Watching-the-AI.md) · [Security](docs/wiki/Security.md) · [Extending](docs/wiki/Extending.md) · [FAQ](docs/wiki/FAQ.md). The [package README](Packages/com.ravenlink.core/README.md) is a one-page tour.
 
 [Changelog](Packages/com.ravenlink.core/CHANGELOG.md) · [Contributing](Packages/com.ravenlink.core/CONTRIBUTING.md) · [Security policy](SECURITY.md) · MIT license
 

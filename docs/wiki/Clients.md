@@ -71,7 +71,7 @@ ChatGPT runs in the cloud, so it cannot reach `127.0.0.1`. It needs a public HTT
 
    It prints an address like `https://example-words.trycloudflare.com`. Any tunnel that forwards HTTPS to a local port works (ngrok, Tailscale Funnel).
 
-2. Copy the token from **Tools → RavenLink → Server** (Show, Copy).
+2. Copy the token from **Tools → RavenLink → Server → Connect** (the eye shows it, the button next to it copies it).
 
 3. In ChatGPT, add a custom MCP connector (it lives behind Developer mode, and the menu names change between releases) with the URL
 
@@ -81,7 +81,7 @@ ChatGPT runs in the cloud, so it cannot reach `127.0.0.1`. It needs a public HTT
 
    and no other authentication.
 
-The token is in the URL, so the tunnel provider and ChatGPT can see it: treat the URL like a password, set the Access level to **Read-only** if the AI only needs to look (and never leave **Full access** on behind a tunnel), press **New** next to the token when you are done, and close the tunnel. While a tunnel is open, whoever has the URL can edit your project; see [Security](Security.md).
+The token is in the URL, so the tunnel provider and ChatGPT can see it: treat the URL like a password, set the Access level to **Read-only** if the AI only needs to look (and never leave **Full access** on behind a tunnel), make a new token when you are done (the circular arrow next to it), and close the tunnel. While a tunnel is open, whoever has the URL can edit your project; see [Security](Security.md).
 
 ## Any other client
 

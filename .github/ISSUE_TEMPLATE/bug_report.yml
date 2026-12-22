@@ -34,7 +34,7 @@ body:
     id: repro
     attributes:
       label: What you asked and what happened
-      description: Paste the tool call and its result if you have them (the Recent calls list in Tools → RavenLink → Server shows them).
+      description: Paste the tool call and its result if you have them (the Activity tab of Tools → RavenLink → Server shows them).
     validations:
       required: true
   - type: textarea
