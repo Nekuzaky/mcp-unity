@@ -19,6 +19,7 @@ An MCP client connected to RavenLink can do what a person at your keyboard can d
 | **No hard deletes** | `delete_asset` moves to the trash. `delete_gameobject` is an Undo step. |
 | **Nothing replaced by accident** | A scene, material, prefab or text file that exists is only replaced with `overwrite: true`. |
 | **Review mode** | Optional. The AI's scene changes wait for **Accept** or **Reject** in the Editor, and tools that cannot be undone are refused. No tool can accept, reject or turn the mode off. See [Reviewing changes](Review.md). |
+| **Batches** | `run_batch` checks every step against the access level before running any of them, takes only tools that read or can be undone, and writes each step to the audit log. See [Batches](Batches.md). |
 
 ## Access levels
 

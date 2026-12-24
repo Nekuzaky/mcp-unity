@@ -5,9 +5,9 @@
 <p align="center">
   <a href="https://github.com/Nekuzaky/ravenlink/actions/workflows/tests.yml"><img src="https://github.com/Nekuzaky/ravenlink/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Unity-2022.3%2B-222?logo=unity" alt="Unity 2022.3+">
-  <img src="https://img.shields.io/badge/MCP-2025--06--18-5b8fd6" alt="MCP 2025-06-18">
-  <img src="https://img.shields.io/badge/server-pure%20C%23-2ea44f" alt="Pure C#">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+  <img src="https://img.shields.io/badge/MCP-2025--06--18-222" alt="MCP 2025-06-18">
+  <img src="https://img.shields.io/badge/server-pure%20C%23-222" alt="Pure C#">
+  <img src="https://img.shields.io/badge/license-MIT-222" alt="MIT">
 </p>
 
 <p align="center">
@@ -33,17 +33,23 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 **RavenLink runs a [Model Context Protocol](https://modelcontextprotocol.io) server inside the Unity Editor.** Claude Code, Claude Desktop, ChatGPT, Cursor, VS Code or any other MCP client can then read and edit your scenes, GameObjects, components, assets and scripts, read the Console, enter Play Mode and look at the result through screenshots. It is a normal Unity package: add it, press nothing, connect.
 
 - **No Node, no Python, no bridge process.** The server is C# in the Editor and speaks MCP over local HTTP. Claude Code connects to it directly.
-- **45 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo, screenshots and performance stats, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
+- **46 tools** for scenes, GameObjects, components and serialized properties, assets, scripts, prefabs, materials, the Console, Play Mode, undo, screenshots and performance stats, plus C# execution, builds, tests and packages at Full access. [Full reference](docs/wiki/Tool-Reference.md).
+- **Batches.** `run_batch` runs up to 100 calls in one request: one round trip, one `Ctrl+Z`, one line in the activity list, and nothing is left half done. Fifty platforms take one call instead of fifty. [How it works](docs/wiki/Batches.md).
 - **One button to connect.** Claude Code, Claude Desktop, ChatGPT desktop and Codex, Cursor and VS Code each get their config written for you, and their card says when they are connected.
 - **Accept or reject.** Turn on **Review AI changes** and what the AI does to a scene waits for you: ghosts show what is new, what moved and what was deleted, and one click keeps it or puts the scene back. [How it works](docs/wiki/Review.md).
 - **Scene edits are undo steps.** A tool call that edits a scene is one `Ctrl+Z`, a call that fails halfway leaves nothing behind, and nothing is saved until you or the AI ask for it. No file is replaced without `overwrite: true`.
-- **See the AI work.** Whatever the AI touches lights up in the Scene view, one colour per kind of action, with a trail, a scan and a live banner of its calls; a small overlay shows the server, the access level and what the AI is doing, a click on a call selects the object it touched, and an option makes the Scene camera follow it. Handy to watch level design happen. All of it is optional.
+- **See the AI work.** Whatever the AI touches lights up in the Scene view, white with a black rim and a mark for what happened, with a trail, a scan and a live banner of its calls; a small overlay shows the server, the access level and what the AI is doing, a click on a call selects the object it touched, and an option makes the Scene camera follow it. Handy to watch level design happen. All of it is optional.
+- **Black and white, and light on the Editor.** The window follows the light or dark theme, tells state by shape, and updates only what changed. [Every tab](docs/wiki/Window.md).
 - **Graphics and performance at a glance.** A Graphics tab shows frame time, draw calls, triangles, GPU and API, render pipeline, quality, memory and system, and `get_stats` gives the same to the AI so it can judge what a level costs.
 - **Permissions you control.** Three access levels, *Read-only*, *Standard* and *Full access*: the tools that run code, build, run tests or change packages only work at Full access, behind a confirmation. Every call, allowed or refused, is written to an audit log. It listens on `127.0.0.1` only, refuses requests from web pages, and requires a token for anything that does not come from your machine. See [Security](docs/wiki/Security.md).
 - **Survives recompiles.** The server stops before a script reload and comes back on the same port.
 - **Extensible in ten lines.** Add `[McpTool]` to a static method in your own project and your AI can call it. See [Extending](docs/wiki/Extending.md).
 - **Several projects at once.** A second Unity project takes the next free port by itself, and each config names its project, so an Editor with another one open refuses the call.
-- **Tested in the Editor.** 229 Edit Mode tests cover the protocol, the HTTP server, the auth rules, the tools and review mode. They pass on Unity 6000.0 and 6000.7; 2022.3, the declared minimum, has not been run yet.
+- **Tested in the Editor.** 240 Edit Mode tests cover the protocol, the HTTP server, the auth rules, the tools, batches and review mode. They pass on Unity 6000.0 and 6000.7; 2022.3, the declared minimum, has not been run yet.
+
+<p align="center">
+  <img src="docs/images/scene-at-work.png" alt="The Scene view while the AI builds: a box and a label on each object it touched and a banner with its last calls" width="100%">
+</p>
 
 ## Install
 
@@ -84,7 +90,7 @@ Then ask for something: *"List the scene hierarchy"*, *"Make the enemy prefab sl
 | **Scene** | `get_hierarchy` `find_gameobjects` `create_gameobject` `delete_gameobject` `duplicate_gameobject` `update_gameobject` `set_transform` `set_parent` `list_scenes` `open_scene` `save_scene` `create_scene` |
 | **Components** | `add_component` `remove_component` `list_components` `get_properties` `set_properties` |
 | **Assets** | `find_assets` `read_text_asset` `write_text_asset` `create_folder` `move_asset` `delete_asset` `refresh_assets` `create_material` `instantiate_prefab` `create_prefab` |
-| **Editor** | `get_editor_state` `play_mode` `get_console_logs` `clear_console` `execute_menu_item` `get_selection` `set_selection` `undo` `screenshot` |
+| **Editor** | `run_batch` `get_editor_state` `play_mode` `get_console_logs` `clear_console` `execute_menu_item` `get_selection` `set_selection` `undo` `screenshot` |
 | **Performance** | `get_stats` |
 | **Full access** | `execute_csharp` `build_player` `get_build_report` `run_tests` `get_test_results` `list_packages` `add_package` `remove_package` |
 
@@ -92,7 +98,15 @@ Then ask for something: *"List the scene hierarchy"*, *"Make the enemy prefab sl
 
 ## Documentation
 
-**[`docs/wiki`](docs/wiki)**: [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [Tool reference](docs/wiki/Tool-Reference.md) · [Reviewing changes](docs/wiki/Review.md) · [Watching the AI](docs/wiki/Watching-the-AI.md) · [Security](docs/wiki/Security.md) · [Extending](docs/wiki/Extending.md) · [FAQ](docs/wiki/FAQ.md). The [package README](Packages/com.ravenlink.core/README.md) is a one-page tour.
+**[`docs/wiki`](docs/wiki/Home.md)**
+
+| | |
+| --- | --- |
+| **Using it** | [Getting started](docs/wiki/Getting-Started.md) · [Clients](docs/wiki/Clients.md) · [The window](docs/wiki/Window.md) · [Watching the AI](docs/wiki/Watching-the-AI.md) · [Reviewing changes](docs/wiki/Review.md) · [Batches](docs/wiki/Batches.md) · [Security](docs/wiki/Security.md) |
+| **Reference** | [Tool reference](docs/wiki/Tool-Reference.md) · [Protocol](docs/wiki/Protocol.md) · [Settings and files](docs/wiki/Settings-and-Files.md) |
+| **Help and development** | [Troubleshooting](docs/wiki/Troubleshooting.md) · [FAQ](docs/wiki/FAQ.md) · [Extending](docs/wiki/Extending.md) · [Architecture](docs/wiki/Architecture.md) |
+
+The [package README](Packages/com.ravenlink.core/README.md) is a one-page tour.
 
 [Changelog](Packages/com.ravenlink.core/CHANGELOG.md) · [Contributing](Packages/com.ravenlink.core/CONTRIBUTING.md) · [Security policy](SECURITY.md) · MIT license
 

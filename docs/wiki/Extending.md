@@ -52,7 +52,7 @@ Tools run on the Editor's main thread, one at a time, so Unity APIs are safe to 
 - `ReadOnly = true` if it changes nothing. Read-only mode only allows these tools.
 - `Destructive = true` if it can lose work, so clients can ask for confirmation.
 - `Elevated = true` if it runs code, builds or changes the machine beyond the scene. Elevated tools are refused unless the Access level is *Full access*.
-- `Undoable = true` if everything it changes is recorded with Unity's Undo. A failed call is then rolled back, and the tool works in [review mode](Review.md).
+- `Undoable = true` if everything it changes is recorded with Unity's Undo. A failed call is then rolled back, the tool works in [review mode](Review.md) and it can be a [step of a batch](#steps-of-a-batch).
 
 Add one `[McpParam(name, type, description, required)]` per argument. Types are JSON Schema types: `string`, `integer`, `number`, `boolean`, `array`, `object`.
 
@@ -65,6 +65,7 @@ Add one `[McpParam(name, type, description, required)]` per argument. Types are 
 | `Int(key, fallback)`, `Float(key, fallback)`, `Num(key, fallback)`, `Bool(key, fallback)` | Numbers and booleans, with the usual conversions. |
 | `Vec3(key)`, `ColorValue(key)` | `Vector3?` from `[x, y, z]` or `{x, y, z}`, and `Color?` from `[r, g, b, a]` or `"#RRGGBB"`. |
 | `List(key)`, `Raw(key)` | The parsed JSON array or the raw value. |
+| `InBatch` | Whether the call is a step of a batch. |
 
 Resolve objects with `Targets.Require("Path/To/Object")` (hierarchy path or id), components with `Targets.FindComponent(go, "Rigidbody", 0)`, and asset paths with `AssetPaths.Normalize(path)`. Use `PropertyIO` to read or write serialized properties.
 
@@ -88,6 +89,19 @@ Register creations with `Undo.RegisterCreatedObjectUndo`, edits with `Undo.Recor
 In [review mode](Review.md), a tool that writes is refused unless it is marked `Undoable = true`. Mark it only if the Undo system records all of its changes: a file written to disk is not recorded, and **Reject** could not take it back.
 
 To show ghosts, tell the review what you touch: `McpReview.Created(go)` after creating an object, `McpReview.WillChange(go)` before changing one, `McpReview.WillDelete(go)` before destroying one. Outside review mode these calls do nothing. A reviewable tool that calls none of them is listed by its name.
+
+## Steps of a batch
+
+A tool marked `ReadOnly = true` or `Undoable = true` can be a step of [`run_batch`](Batches.md); the others are refused there. In a batch your handler runs inside the batch's Undo group, and an exception it throws undoes every step.
+
+If one path of an undoable tool cannot be undone, writing a file for example, refuse it when `args.InBatch` is true, as `set_properties` does for assets:
+
+```csharp
+if (args.InBatch && AssetDatabase.Contains(target))
+    throw new McpToolException("Assets are saved at once: call this on its own.");
+```
+
+Images returned by a step are added to the batch's reply.
 
 ## Testing
 

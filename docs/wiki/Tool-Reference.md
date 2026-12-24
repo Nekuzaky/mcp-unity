@@ -1,6 +1,6 @@
 # Tool reference
 
-45 tools.
+46 tools.
 
 Generated from the `[McpTool]` attributes by `docs/brand/gen_tool_reference.py`. Do not edit by hand.
 
@@ -407,6 +407,16 @@ Select GameObjects in the Editor, or assets by path.
 | Argument | Type | Description |
 | --- | --- | --- |
 | `targets` (required) | array | Paths or ids of GameObjects, or asset paths. Empty to clear. |
+
+### `run_batch`
+
+*write, destructive, reviewable*
+
+Run up to 100 tool calls in one request, in order: one round trip, one undo step, one line in the activity list. All or nothing: if a step fails, the earlier ones are undone. Only read-only and reviewable tools can be steps. A later step can address what an earlier one created by its name or path.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `steps` (required) | array | The calls, e.g. [{"tool": "create_gameobject", "args": {"name": "Step_01", "primitive": "Cube"}}]. |
 
 ### `undo`
 

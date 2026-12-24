@@ -4,12 +4,16 @@ Turn on **Review AI changes**, in the Scene view overlay or on the Dashboard. Fr
 
 ## What you see
 
+<p align="center">
+  <img src="../images/scene-review.png" alt="Three changes waiting: a moved platform with a dashed outline where it was, a deleted one as a dark ghost, a new object, and the panel with Reject and Accept" width="100%">
+</p>
+
 | In the Scene view | Meaning |
 | --- | --- |
-| Green box | a new object |
-| Blue ghost, dotted line and gold box | moved: where it was and where it is now |
-| Gold box | changed: properties, components, name or parent |
-| Red ghost | deleted |
+| `+ new`: box and white ghost | a new object |
+| `~ moved`: dashed box where it was, dashed line to the box where it is now | moved |
+| `= changed`: box | changed: properties, components, name or parent |
+| `x deleted`, black on white: dark ghost and dashed box | deleted |
 
 A panel at the bottom of the view counts the changes and holds the two buttons. The Dashboard lists them too.
 
@@ -19,6 +23,8 @@ A panel at the bottom of the view counts the changes and holds the two buttons. 
 - **Reject** puts the scene back with Unity's Undo. It undoes **everything done in the Editor since the AI's first pending change, including your own edits**, and it cannot be redone. Unity asks you to confirm.
 
 The changes are really in the scene while they wait, so you can press **Play** and try them first. Stop Play Mode to decide.
+
+A [batch](Batches.md) is listed change by change, like the same calls made one by one.
 
 The list follows the scene: **Ctrl+Z** takes a change off it and **Ctrl+Y** puts it back. An object that is exactly as it was before the AI touched it is not listed. If a group made by the AI is deleted with something of yours inside, your object is listed as deleted.
 

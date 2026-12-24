@@ -11,7 +11,7 @@ Thanks for taking the time to improve RavenLink. The bar for this package is "a 
 - **Nothing blocks the Editor.** Tool bodies run on the main thread: keep them short, never wait on I/O or on the network, and cap the size of what you return.
 - **Version-stable APIs only.** The package supports Unity 2022.3 to the latest 6000.x. Avoid `InstanceID`, which is being replaced by `EntityId`: address objects by hierarchy path or `GlobalObjectId`.
 - **Warning-free.** The package must compile clean on every supported Unity, with no `CS` and no analyzer (`UAC`, `UAL`...) warning.
-- **No comments.** The C# carries no comments (`//`, `///` or `/* */`), in the package and its tests. Document behavior in `docs/wiki`, and regenerate [Tool Reference](../../docs/wiki/Tool-Reference.md) with `python docs/brand/gen_tool_reference.py` after changing a tool.
+- **No comments.** The C# carries no comments (`//`, `///` or `/* */`), in the package and its tests. Document behavior in `docs/wiki`, and regenerate [Tool Reference](../../docs/wiki/Tool-Reference.md) with `python docs/brand/gen_tool_reference.py` after changing a tool (update the expected number of tools there when you add one).
 - **Tests first.** Every bug fix lands with a test that fails before the fix.
 
 ## The ten rules

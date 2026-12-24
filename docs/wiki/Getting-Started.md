@@ -26,7 +26,7 @@ RavenLink is the new name of MCP Unity. Package Manager cannot update one into t
 
 ## The server starts by itself
 
-When the Editor loads the project, RavenLink starts listening on `http://127.0.0.1:8090/mcp`. Open **Tools → RavenLink → Server**:
+When the Editor loads the project, RavenLink starts listening on `http://127.0.0.1:8090/mcp`. Open **Tools → RavenLink → Server** ([every tab is described here](Window.md)):
 
 - the pill at the top says *Running* and the port, with **Stop** next to it;
 - each client has a card with a **Connect** button, and shows *Connected* once that client has made a request;
@@ -45,7 +45,7 @@ curl http://127.0.0.1:8090/health
 ```
 
 ```json
-{"name":"ravenlink","version":"0.2.0","project":"MyGame","project_id":"1a2b3c4d","tools":45,"ignored_errors":0}
+{"name":"ravenlink","version":"0.3.0","project":"MyGame","project_id":"1a2b3c4d","tools":46,"ignored_errors":0}
 ```
 
 `project` tells you which Editor answered, which helps when several are open.
@@ -71,7 +71,8 @@ claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 - *Find every object with a Rigidbody and set its mass to 2.*
 - *The Console has errors: read them and fix the script.*
 - *Make a Player prefab from the Player object and put it in Assets/Prefabs.*
+- *Build a staircase of twenty platforms, in one batch.*
 
 ## When a call fails
 
-The tool error says what was wrong and which tool gives the right value. If nothing answers at all, the Editor is probably recompiling or entering Play Mode: the server restarts and comes back on the same port. Ask the AI to call `get_editor_state` until `compiling` is false. See the [FAQ](FAQ.md).
+The tool error says what was wrong and which tool gives the right value. If nothing answers at all, the Editor is probably recompiling or entering Play Mode: the server restarts and comes back on the same port. Ask the AI to call `get_editor_state` until `compiling` is false. See [Troubleshooting](Troubleshooting.md).

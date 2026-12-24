@@ -16,6 +16,14 @@ The server stops before Unity reloads scripts and starts again afterwards on the
 
 Yes. Tools run on the main thread and edit the running scene. Those changes vanish when Play Mode ends, like any Play Mode edit. Each scene change made then comes back with a note that it will be lost, and in [review mode](Review.md) the write tools are refused until you stop. `play_mode` starts and stops it, and returns before Unity finishes the transition.
 
+## Can the AI make many changes at once?
+
+Yes, with [`run_batch`](Batches.md): up to 100 tool calls in one request, one `Ctrl+Z`, and everything is undone if one step fails. The server suggests it to the AI, and you can ask for it: *"do it in one batch"*.
+
+## Is there a light theme?
+
+The window and the overlay are black and white and follow the Editor theme, set in **Edit → Preferences → General → Editor Theme**. What is drawn in the Scene view is white with a black rim in both.
+
 ## Calls are slow when Unity is in the background
 
 Unity throttles an Editor that does not have focus. Set **Edit → Preferences → General → Interaction Mode** to *No Throttling* if you work with the AI in another window.
