@@ -19,6 +19,7 @@ namespace RavenLink
         public Func<AccessLevel> Access = () => AccessLevel.Standard;
         public Func<bool> Reviewing = () => false;
         public Action<ToolCall> OnToolCall;
+        public Action<ToolCall> OnStep;
         public Action<string> OnClient;
 
         public McpDispatcher(ToolRegistry registry, IMainThread main)
@@ -165,16 +166,21 @@ namespace RavenLink
         ToolResult Execute(ToolDefinition tool, Dictionary<string, object> arguments)
         {
             var level = Access();
-            if (!tool.ReadOnly && level == AccessLevel.ReadOnly)
-                throw new McpToolException("Access level is Read-only in the RavenLink window: '" + tool.Name + "' can change the project and was refused.");
-            if (tool.Elevated && level != AccessLevel.Full)
-                throw new McpToolException("'" + tool.Name + "' needs Full access (it can run code, build or change packages). Switch the Access level to Full access in Tools > RavenLink > Server.");
-
+            RefuseByAccess(tool, level);
             if (!tool.ReadOnly) RefuseWhatReviewCannotCover(tool, Reviewing() || McpReview.Pending);
 
             var toolArgs = new ToolArgs(arguments);
             CheckArguments(tool, arguments, toolArgs);
+            if (tool.Name == BatchRun.ToolName) toolArgs.RunSteps = new BatchRun(registry, level, OnStep).Run;
             return (ToolResult)main.Invoke(() => RunOnMainThread(tool, toolArgs));
+        }
+
+        internal static void RefuseByAccess(ToolDefinition tool, AccessLevel level)
+        {
+            if (!tool.ReadOnly && level == AccessLevel.ReadOnly)
+                throw new McpToolException("Access level is Read-only in the RavenLink window: '" + tool.Name + "' can change the project and was refused.");
+            if (tool.Elevated && level != AccessLevel.Full)
+                throw new McpToolException("'" + tool.Name + "' needs Full access (it can run code, build or change packages). Switch the Access level to Full access in Tools > RavenLink > Server.");
         }
 
         static void RefuseWhatReviewCannotCover(ToolDefinition tool, bool reviewing)
@@ -190,7 +196,7 @@ namespace RavenLink
             return McpReview.Pending;
         }
 
-        static void CheckArguments(ToolDefinition tool, Dictionary<string, object> arguments, ToolArgs toolArgs)
+        internal static void CheckArguments(ToolDefinition tool, Dictionary<string, object> arguments, ToolArgs toolArgs)
         {
             foreach (var p in tool.Params)
                 if (p.Required && !toolArgs.Has(p.Name))
@@ -239,7 +245,7 @@ namespace RavenLink
         static ToolResult Finish(ToolDefinition tool, ToolResult result, bool reviewed)
         {
             Debug.Assert(result != null, "a tool call has a result");
-            var pending = reviewed && McpReview.End(tool.Group == "Project" ? tool.Name : null);
+            var pending = reviewed && McpReview.End(result.Unlisted ?? (tool.Group == "Project" ? tool.Name : null));
             if (pending) result.AddText("Pending review: the user has not accepted this change yet.");
             if (tool.Undoable && UnityEngine.Application.isPlaying) result.AddText("Play Mode is running: this change is lost when Play Mode stops.");
             Debug.Assert(!McpReview.Recording, "recording stops with the call");

@@ -66,6 +66,7 @@ namespace RavenLink
 
             var obj = Subject(a);
             var persistent = EditorUtility.IsPersistent(obj);
+            if (persistent && a.InBatch) throw new McpToolException(AssetDatabase.GetAssetPath(obj) + " is an asset: it is saved to disk at once and cannot be undone, so call set_properties for it on its own.");
             if (persistent) RequireWritableAsset(obj);
             else McpReview.WillChange(obj is Component owned ? owned.gameObject : obj as GameObject);
             var so = new SerializedObject(obj);

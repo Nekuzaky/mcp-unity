@@ -19,7 +19,7 @@ namespace RavenLink
             this.read = read;
             RemoveFromClassList(ussClassName);
             AddToClassList("rl-switch");
-            Ui.Icon(this, icon, Ui.AccentLight, 14f);
+            Ui.Icon(this, icon, 14f);
             var column = Ui.Box(this, "rl-switch-text");
             Ui.Text(column, title, "rl-text rl-strong");
             if (hint != null) Ui.Text(column, hint, "rl-sub");
@@ -41,19 +41,17 @@ namespace RavenLink
 
     static class Ui
     {
-        public static Color Dim => new Color32(0x9a, 0xa2, 0xb1, 255);
-        public static Color Light => new Color32(0xe7, 0xe9, 0xee, 255);
-        public static Color Accent => new Color32(0x5b, 0x8f, 0xd6, 255);
-        public static Color AccentLight => new Color32(0xa9, 0xc8, 0xf2, 255);
-        public static Color Good => new Color32(0x5f, 0xd0, 0x8a, 255);
-        public static Color Warn => new Color32(0xe6, 0xb9, 0x56, 255);
-        public static Color Bad => new Color32(0xe5, 0x6b, 0x6b, 255);
-
         public static void Theme(VisualElement root)
         {
             root.AddToClassList("rl");
             var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(McpIcons.PackagePath + "/Editor/UI/RavenLink.uss");
             if (sheet != null) root.styleSheets.Add(sheet);
+            Follow(root);
+        }
+
+        public static void Follow(VisualElement root)
+        {
+            root.EnableInClassList("rl-light", !EditorGUIUtility.isProSkin);
         }
 
         public static VisualElement Box(VisualElement parent, string classes)
@@ -72,12 +70,23 @@ namespace RavenLink
             return label;
         }
 
-        public static Image Icon(VisualElement parent, string name, Color tint, float size)
+        public static Image Logo(VisualElement parent, float size)
+        {
+            return Picture(parent, McpIcons.Logo, size);
+        }
+
+        public static Image Icon(VisualElement parent, string name, float size)
+        {
+            var image = Picture(parent, McpIcons.Bootstrap(name), size);
+            image.AddToClassList("rl-icon");
+            return image;
+        }
+
+        static Image Picture(VisualElement parent, Texture2D texture, float size)
         {
             var image = new Image
             {
-                image = name == null ? McpIcons.Logo : McpIcons.Bootstrap(name),
-                tintColor = tint,
+                image = texture,
                 scaleMode = ScaleMode.ScaleToFit,
                 pickingMode = PickingMode.Ignore
             };
@@ -93,7 +102,7 @@ namespace RavenLink
             var button = new UnityEngine.UIElements.Button(clicked);
             button.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
             Classes(button, classes);
-            if (icon != null) Icon(button, icon, Light, 13f);
+            if (icon != null) Icon(button, icon, 13f);
             if (label != null)
             {
                 var text = Text(button, label, "rl-text");
@@ -123,7 +132,7 @@ namespace RavenLink
             var card = Box(parent, "rl-card");
             if (title == null) return card;
             var head = Box(card, "rl-row");
-            Icon(head, icon, AccentLight, 14f);
+            Icon(head, icon, 14f);
             Text(head, title, "rl-heading");
             return card;
         }

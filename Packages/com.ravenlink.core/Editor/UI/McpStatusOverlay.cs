@@ -37,13 +37,13 @@ namespace RavenLink
             Ui.Theme(this);
             AddToClassList("rl-overlay");
             var title = Ui.Box(this, "rl-row");
-            Ui.Icon(title, null, Color.white, 18f);
+            Ui.Logo(title, 18f);
             Ui.Text(title, "RavenLink", "rl-text rl-strong rl-grow rl-gap");
             dot = Ui.Box(title, "rl-dot");
             port = Ui.Text(title, string.Empty, "rl-sub");
             access = Line(out accessIcon);
             activity = Line(out activityIcon);
-            pending = Ui.Text(this, string.Empty, "rl-text rl-strong rl-warn rl-top");
+            pending = Ui.Text(this, string.Empty, "rl-text rl-alert rl-top");
             Ui.Separator(this);
             review = new RavenSwitch(this, "eye", "Review AI changes", null, () => McpSettings.ReviewChanges, value =>
             {
@@ -59,12 +59,13 @@ namespace RavenLink
         Label Line(out Image icon)
         {
             var row = Ui.Box(this, "rl-row rl-top");
-            icon = Ui.Icon(row, "shield-lock-fill", Ui.Good, 13f);
+            icon = Ui.Icon(row, "shield-lock-fill", 13f);
             return Ui.Text(row, string.Empty, "rl-sub rl-grow rl-gap");
         }
 
         public override void Refresh()
         {
+            Ui.Follow(this);
             RefreshServer();
             RefreshSettings();
             RefreshActivity();
@@ -76,7 +77,7 @@ namespace RavenLink
             var next = (instance.Port, instance.Running);
             if (next == server) return;
             server = next;
-            dot.style.backgroundColor = instance.Running ? Ui.Good : Ui.Bad;
+            dot.EnableInClassList("rl-dot--on", instance.Running);
             port.text = instance.Running ? ":" + instance.Port : "stopped";
         }
 
@@ -90,7 +91,6 @@ namespace RavenLink
             var only = level == AccessLevel.ReadOnly;
             access.text = full ? "Full access" : only ? "Read-only" : "Standard";
             accessIcon.image = McpIcons.Bootstrap(full ? "unlock-fill" : only ? "lock-fill" : "shield-lock-fill");
-            accessIcon.tintColor = full ? Ui.Warn : only ? Ui.AccentLight : Ui.Good;
             Ui.Show(pending, McpReview.Pending);
             if (McpReview.Pending) pending.text = McpReview.PendingCount + " to review at the bottom of the view";
             review.SetEnabled(!McpReview.Pending);
@@ -109,7 +109,7 @@ namespace RavenLink
             if (next == seen) return;
             seen = next;
             activityIcon.image = McpIcons.Bootstrap(working ? "lightning-charge-fill" : "crosshair");
-            activityIcon.tintColor = working ? Ui.Accent : Ui.Dim;
+            activityIcon.EnableInClassList("rl-icon--muted", !working);
             if (working) activity.text = "AI working: " + tool;
             else if (AiActivity.HasHistory) activity.text = "Idle, last: " + tool + " " + Ui.Ago(minutes * 60);
             else activity.text = "Waiting for the AI";

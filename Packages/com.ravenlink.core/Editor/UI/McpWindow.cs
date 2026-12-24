@@ -53,7 +53,7 @@ namespace RavenLink
         public HeaderBar()
         {
             AddToClassList("rl-header");
-            Ui.Icon(Ui.Box(this, "rl-logo"), null, Color.white, 26f);
+            Ui.Logo(Ui.Box(this, "rl-logo"), 36f);
             var column = Ui.Box(this, "rl-grow");
             Ui.Text(column, "RavenLink", "rl-title");
             Ui.Text(column, Application.productName + " · Unity " + Short(Application.unityVersion), "rl-sub");
@@ -84,7 +84,7 @@ namespace RavenLink
             port = server.Port;
             pill.EnableInClassList("rl-pill--on", next == 1);
             pill.EnableInClassList("rl-pill--busy", next == 2);
-            dot.style.backgroundColor = next == 1 ? Ui.Good : next == 2 ? Ui.Warn : Ui.Bad;
+            dot.EnableInClassList("rl-dot--on", next == 1);
             pillText.text = next == 0 ? "Stopped" : next == 2 ? "Compiling" : "Running · " + port;
             toggle.Q<Label>().text = server.Running ? "Stop" : "Start";
             toggle.Q<Image>().image = McpIcons.Bootstrap(server.Running ? "stop-fill" : "play-fill");
@@ -214,6 +214,7 @@ namespace RavenLink
         void Refresh()
         {
             if (header == null || page == null) return;
+            Ui.Follow(rootVisualElement);
             header.Refresh();
             page.Refresh();
         }

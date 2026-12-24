@@ -29,7 +29,6 @@ namespace RavenLink
         static GUIStyle detail;
         static GUIStyle accept;
         static GUIStyle reject;
-        static GUIStyle tag;
 
         static ReviewDrawer()
         {
@@ -66,31 +65,26 @@ namespace RavenLink
             if (target == null) return;
             var bounds = AiActivity.BoundsOf(target);
             var moved = change.Kind == ReviewKind.Changed && !change.Unlisted && target.transform.localToWorldMatrix != change.Placement;
-            var tint = AiSceneDrawer.KindColor(change.Kind == ReviewKind.Created ? AiActivity.Kind.Create : AiActivity.Kind.Property);
-            if (change.Kind == ReviewKind.Created) DrawShape(McpReview.Capture(target), Faded(tint, 0.28f));
+            var created = change.Kind == ReviewKind.Created;
+            if (created) DrawShape(McpReview.Capture(target), new Color(1f, 1f, 1f, 0.28f));
             if (moved) DrawBefore(change, bounds);
-            Handles.color = Faded(tint, 0.95f);
-            Handles.DrawWireCube(bounds.center, bounds.size * 1.03f);
-            Label(bounds, (change.Kind == ReviewKind.Created ? "new  " : moved ? "moved  " : "changed  ") + target.name, tint);
+            AiSceneDrawer.Box(new Bounds(bounds.center, bounds.size * 1.03f), 1f, false);
+            Label(bounds, (created ? "+ new  " : moved ? "~ moved  " : "= changed  ") + target.name, false);
         }
 
         static void DrawBefore(ReviewChange change, Bounds now)
         {
-            var tint = AiSceneDrawer.KindColor(AiActivity.Kind.Edit);
-            DrawShape(change.Shape, Faded(tint, 0.55f));
-            Handles.color = Faded(tint, 0.9f);
-            Handles.DrawWireCube(change.Before.center, change.Before.size);
-            Handles.DrawDottedLine(change.Before.center, now.center, 4f);
+            DrawShape(change.Shape, new Color(0.6f, 0.6f, 0.6f, 0.5f));
+            AiSceneDrawer.Box(change.Before, 0.8f, true);
+            AiSceneDrawer.Link(change.Before.center, now.center, 1f);
         }
 
         static void DrawGone(ReviewChange change)
         {
-            var tint = AiSceneDrawer.KindColor(AiActivity.Kind.Delete);
             if (change.Before.size == Vector3.zero) return;
-            DrawShape(change.Shape, Faded(tint, 0.55f));
-            Handles.color = Faded(tint, 0.95f);
-            Handles.DrawWireCube(change.Before.center, change.Before.size * 1.03f);
-            Label(change.Before, "deleted  " + change.Name, tint);
+            DrawShape(change.Shape, new Color(0.05f, 0.05f, 0.05f, 0.55f));
+            AiSceneDrawer.Box(new Bounds(change.Before.center, change.Before.size * 1.03f), 1f, true);
+            Label(change.Before, "x deleted  " + change.Name, true);
         }
 
         static void DrawShape(List<GhostPart> shape, Color color)
@@ -108,16 +102,10 @@ namespace RavenLink
                 for (var s = 0; part.Mesh != null && s < part.Mesh.subMeshCount; s++) Graphics.DrawMeshNow(part.Mesh, part.Matrix, s);
         }
 
-        static Color Faded(Color color, float alpha)
+        static void Label(Bounds bounds, string text, bool removed)
         {
-            return new Color(color.r, color.g, color.b, alpha);
-        }
-
-        static void Label(Bounds bounds, string text, Color color)
-        {
-            tag.normal.textColor = color;
             var lift = 0.18f * HandleUtility.GetHandleSize(bounds.center);
-            Handles.Label(new Vector3(bounds.center.x, bounds.max.y + lift, bounds.center.z), text, tag);
+            Handles.Label(new Vector3(bounds.center.x, bounds.max.y + lift, bounds.center.z), text, AiSceneDrawer.Tag(removed));
         }
 
         static void DrawPanel(SceneView view)
@@ -180,19 +168,15 @@ namespace RavenLink
         static void EnsureStyles()
         {
             if (panel != null && panelBackground != null && acceptBackground != null) return;
-            panelBackground = AiSceneHud.MakeRounded(12, new Color(0.075f, 0.082f, 0.102f, 0.95f), new Color32(0x5b, 0x8f, 0xd6, 255));
-            acceptBackground = AiSceneHud.MakeRounded(8, new Color32(0x5f, 0xd0, 0x8a, 255), new Color32(0x5f, 0xd0, 0x8a, 255));
-            rejectBackground = AiSceneHud.MakeRounded(8, new Color32(0x2a, 0x1b, 0x20, 255), new Color32(0xe5, 0x6b, 0x6b, 255));
+            panelBackground = AiSceneHud.MakeRounded(12, new Color(0f, 0f, 0f, 0.95f), Color.white);
+            acceptBackground = AiSceneHud.MakeRounded(8, Color.white, Color.white);
+            rejectBackground = AiSceneHud.MakeRounded(8, Color.black, Color.white);
             panel = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
             panel.normal.background = panelBackground;
             title = Text(14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-            detail = Text(12, FontStyle.Normal, new Color(0.75f, 0.8f, 0.9f), TextAnchor.MiddleLeft);
-            accept = Button(acceptBackground, new Color32(0x0d, 0x1f, 0x14, 255));
-            reject = Button(rejectBackground, new Color32(0xf0, 0x90, 0x90, 255));
-            tag = Text(11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            tag.padding = new RectOffset(8, 8, 3, 3);
-            tag.normal.background = panelBackground;
-            tag.border = new RectOffset(12, 12, 12, 12);
+            detail = Text(12, FontStyle.Normal, new Color(0.8f, 0.8f, 0.8f), TextAnchor.MiddleLeft);
+            accept = Button(acceptBackground, Color.black);
+            reject = Button(rejectBackground, Color.white);
         }
 
         static GUIStyle Text(int size, FontStyle weight, Color color, TextAnchor anchor)

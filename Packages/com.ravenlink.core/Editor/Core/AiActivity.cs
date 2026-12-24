@@ -124,6 +124,19 @@ namespace RavenLink
             if (depth == 0) RecordFeed();
         }
 
+        public static string Switch(string tool)
+        {
+            Debug.Assert(depth > 0, "only a running call can switch tools");
+            var previous = currentTool;
+            currentTool = tool;
+            return previous;
+        }
+
+        public static void Summarise(string target)
+        {
+            currentTarget = target;
+        }
+
         static void RecordFeed()
         {
             Debug.Assert(currentTool != null, "a finished call has a tool");

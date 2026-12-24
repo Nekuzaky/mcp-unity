@@ -192,11 +192,11 @@ namespace RavenLink
             this.detailed = detailed;
             var card = Ui.Box(this, "rl-card");
             var head = Ui.Box(card, "rl-client-head");
-            Ui.Icon(head, Connections.Icon(kind), Ui.AccentLight, 17f);
+            Ui.Icon(head, Connections.Icon(kind), 17f);
             var column = Ui.Box(head, "rl-grow rl-gap");
             Ui.Text(column, Connections.Name(kind), "rl-text rl-strong");
             status = Ui.Text(column, string.Empty, "rl-sub");
-            check = Ui.Icon(head, "check-circle-fill", Ui.Good, 16f);
+            check = Ui.Icon(head, "check-circle-fill", 16f);
             action = Ui.Button(head, "rl-btn", null, "Connect", Connect);
             if (detailed) code = Detail(card);
             message = Ui.Text(card, string.Empty, "rl-sub rl-top");

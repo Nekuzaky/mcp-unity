@@ -27,7 +27,7 @@ namespace RavenLink
             this.state = state;
             tools = McpServer.EnsureRegistry().All.ToList();
             var search = Ui.Box(this, "rl-row rl-card");
-            Ui.Icon(search, "search", Ui.Dim, 14f);
+            Ui.Icon(search, "search", 14f).AddToClassList("rl-icon--muted");
             var field = new TextField { value = state.Search };
             field.AddToClassList("rl-field");
             field.AddToClassList("rl-grow");
@@ -40,7 +40,7 @@ namespace RavenLink
             search.Add(field);
             Filters(Ui.Box(this, "rl-wrap"));
             banner = Ui.Box(this, "rl-card rl-card--warn");
-            Ui.Text(banner, "Access level is Read-only: write tools are refused.", "rl-text rl-warn");
+            Ui.Text(banner, "Access level is Read-only: write tools are refused.", "rl-text rl-strong");
             list = Ui.Box(this, null);
         }
 
@@ -122,7 +122,7 @@ namespace RavenLink
                 var head = Ui.Box(list, "rl-row");
                 head.style.marginLeft = 6f;
                 head.style.marginBottom = 4f;
-                Ui.Icon(head, Icon(group.Key), Ui.AccentLight, 14f);
+                Ui.Icon(head, Icon(group.Key), 14f);
                 Ui.Text(head, group.Key, "rl-heading");
                 Ui.Text(head, group.Count().ToString(), "rl-sub rl-gap");
                 var card = Ui.Box(list, "rl-card");
@@ -142,10 +142,11 @@ namespace RavenLink
                 chevron.image = McpIcons.Bootstrap(open ? "chevron-down" : "chevron-right");
             });
             var expanded = state.Expanded.Contains(tool.Name);
-            chevron = Ui.Icon(row, expanded ? "chevron-down" : "chevron-right", Ui.Dim, 11f);
+            chevron = Ui.Icon(row, expanded ? "chevron-down" : "chevron-right", 11f);
+            chevron.AddToClassList("rl-icon--muted");
             var locked = !Allowed(tool);
             Ui.Text(row, tool.Name, locked ? "rl-tool-name rl-tool-name--locked" : "rl-tool-name");
-            if (locked) Ui.Icon(row, "lock-fill", Ui.Dim, 12f);
+            if (locked) Ui.Icon(row, "lock-fill", 12f).AddToClassList("rl-icon--muted");
             var kind = tool.Elevated ? "full" : tool.ReadOnly ? "read" : tool.Destructive ? "danger" : "write";
             Ui.Text(row, kind.ToUpperInvariant(), "rl-badge rl-badge--" + kind);
             detail = Detail(card, tool);
@@ -160,7 +161,7 @@ namespace RavenLink
             foreach (var p in tool.Params)
             {
                 var line = Ui.Box(detail, "rl-row rl-top");
-                Ui.Text(line, p.Name, "rl-text rl-warn");
+                Ui.Text(line, p.Name, "rl-text rl-strong");
                 Ui.Text(line, p.Type + (p.Required ? " · required" : string.Empty), "rl-sub rl-gap");
                 Ui.Text(detail, p.Description, "rl-sub");
             }

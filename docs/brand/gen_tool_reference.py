@@ -89,4 +89,4 @@ if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8", newline="\n")
     print("wrote", OUT, count, "tools")
-    sys.exit(0 if count == 45 else 1)
+    sys.exit(0 if count == 46 else 1)

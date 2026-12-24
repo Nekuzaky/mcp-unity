@@ -47,7 +47,7 @@ namespace RavenLink
             copy = Ui.Copy(address.parent, () => Address(McpSettings.Token), "Copy URL");
             copy.AddToClassList("rl-gap");
             full = Ui.Box(card, "rl-card rl-card--bad rl-top");
-            Ui.Text(full, "Full access is on: whoever has this URL can run code in your Editor. Switch to Standard or Read-only on the Dashboard before opening a tunnel.", "rl-text rl-bad");
+            Ui.Text(full, "Full access is on: whoever has this URL can run code in your Editor. Switch to Standard or Read-only on the Dashboard before opening a tunnel.", "rl-text rl-strong");
             Ui.Text(card, "The token is part of the URL, so treat the URL like a password. Use read-only access if the AI only needs to look, make a new token afterwards and close the tunnel.", "rl-sub rl-top");
         }
 

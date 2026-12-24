@@ -138,6 +138,14 @@ namespace RavenLink
             return "Selected " + objects.Length + " object(s).";
         }
 
+        [McpTool("run_batch", "Run up to 100 tool calls in one request, in order: one round trip, one undo step, one line in the activity list. All or nothing: if a step fails, the earlier ones are undone. Only read-only and reviewable tools can be steps. A later step can address what an earlier one created by its name or path.", Destructive = true, Undoable = true)]
+        [McpParam("steps", "array", "The calls, e.g. [{\"tool\": \"create_gameobject\", \"args\": {\"name\": \"Step_01\", \"primitive\": \"Cube\"}}].", true)]
+        static object RunBatch(ToolArgs a)
+        {
+            if (a.RunSteps == null) throw new McpToolException("run_batch only runs through the RavenLink server.");
+            return a.RunSteps(a.List("steps"));
+        }
+
         [McpTool("undo", "Undo or redo the last Editor action.")]
         [McpParam("action", "string", "undo (default) or redo.")]
         static object UndoRedo(ToolArgs a)

@@ -50,6 +50,7 @@ namespace RavenLink
                 Access = () => McpSettings.Access,
                 Reviewing = () => McpSettings.ReviewChanges,
                 OnToolCall = Record,
+                OnStep = McpAudit.Append,
                 OnClient = NoteClient
             };
             McpServer.Instance.Configure(dispatcher, () => McpSettings.Token);

@@ -28,7 +28,9 @@ namespace RavenLink
         public ServerErrorCard()
         {
             var card = Ui.Box(this, "rl-card rl-card--bad");
-            message = Ui.Text(card, string.Empty, "rl-text rl-bad");
+            var line = Ui.Box(card, "rl-row");
+            Ui.Icon(line, "exclamation-triangle-fill", 14f);
+            message = Ui.Text(line, string.Empty, "rl-text rl-strong rl-grow rl-gap");
             Ui.Text(card, "Another program or Unity project probably uses this port. Change it below, then press Start.", "rl-sub rl-top");
             Ui.Show(this, false);
         }
@@ -43,12 +45,50 @@ namespace RavenLink
         }
     }
 
+    sealed class LinkTrack : VisualElement
+    {
+        const float Dash = 5f;
+        bool broken;
+
+        public LinkTrack()
+        {
+            AddToClassList("rl-track");
+            generateVisualContent += Draw;
+        }
+
+        public void Set(bool isBroken, bool lit)
+        {
+            broken = isBroken;
+            EnableInClassList("rl-track--lit", lit);
+            MarkDirtyRepaint();
+        }
+
+        void Draw(MeshGenerationContext context)
+        {
+            var width = contentRect.width;
+            var height = contentRect.height;
+            if (width <= 0f || height <= 0f) return;
+            var painter = context.painter2D;
+            painter.lineWidth = height;
+            painter.strokeColor = resolvedStyle.color;
+            painter.BeginPath();
+            var step = broken ? Dash * 2f : width;
+            var length = broken ? Dash : width;
+            for (var x = 0f; x < width; x += step)
+            {
+                painter.MoveTo(new Vector2(x, height * 0.5f));
+                painter.LineTo(new Vector2(Mathf.Min(x + length, width), height * 0.5f));
+            }
+            painter.Stroke();
+        }
+    }
+
     sealed class LinkStrip : RavenView
     {
         readonly Label client;
         readonly Image clientIcon;
         readonly Label caption;
-        readonly VisualElement track;
+        readonly LinkTrack track;
         readonly VisualElement packet;
         IVisualElementScheduledItem hide;
         ClientKind kind = (ClientKind)(-1);
@@ -62,12 +102,13 @@ namespace RavenLink
         {
             var strip = Ui.Box(this, "rl-link");
             var from = Ui.Box(strip, "rl-node");
-            clientIcon = Ui.Icon(from, "robot", Ui.AccentLight, 15f);
+            clientIcon = Ui.Icon(from, "robot", 15f);
             client = Ui.Text(from, string.Empty, "rl-text rl-gap");
-            track = Ui.Box(strip, "rl-track");
+            track = new LinkTrack();
+            strip.Add(track);
             packet = Ui.Box(track, "rl-packet");
             var unity = Ui.Box(strip, "rl-node");
-            Ui.Icon(unity, "box-seam-fill", Ui.AccentLight, 15f);
+            Ui.Icon(unity, "box-seam-fill", 15f);
             Ui.Text(unity, "Unity", "rl-text rl-gap");
             caption = Ui.Text(this, string.Empty, "rl-sub rl-caption");
             var calls = McpBootstrap.RecentCalls();
@@ -88,6 +129,7 @@ namespace RavenLink
             var busy = AiActivity.Working;
             var up = McpServer.Instance.Running;
             if (!arrived && busy == working && up == running && ReferenceEquals(AiActivity.Tool, tool)) return;
+            if (up != running) track.Set(!up, false);
             working = busy;
             running = up;
             tool = AiActivity.Tool;
@@ -112,17 +154,17 @@ namespace RavenLink
             }
             var call = calls[calls.Length - 1];
             last = Summary(call);
-            Send(CallRows.ColorOf(call));
+            Send(!call.Ok);
         }
 
-        void Send(Color color)
+        void Send(bool failed)
         {
             hide?.Pause();
             packet.RemoveFromClassList("rl-packet--moving");
             packet.style.translate = new Translate(0f, 0f);
-            packet.style.backgroundColor = color;
+            packet.EnableInClassList("rl-packet--failed", failed);
             packet.style.opacity = 1f;
-            track.style.backgroundColor = new Color(color.r, color.g, color.b, 0.45f);
+            track.Set(false, true);
             packet.schedule.Execute(() =>
             {
                 packet.AddToClassList("rl-packet--moving");
@@ -131,7 +173,7 @@ namespace RavenLink
             hide = packet.schedule.Execute(() =>
             {
                 packet.style.opacity = 0f;
-                track.style.backgroundColor = StyleKeyword.Null;
+                track.Set(!McpServer.Instance.Running, false);
             }).StartingIn(750);
         }
     }
@@ -194,7 +236,7 @@ namespace RavenLink
             var created = change.Kind == ReviewKind.Created;
             var deleted = change.Kind == ReviewKind.Deleted;
             var row = Ui.Box(pending, "rl-row rl-top");
-            Ui.Icon(row, created ? "stars" : deleted ? "x-circle-fill" : "crosshair", created ? Ui.Good : deleted ? Ui.Bad : Ui.Warn, 13f);
+            Ui.Icon(row, created ? "stars" : deleted ? "x-circle-fill" : "crosshair", 13f);
             Ui.Text(row, (created ? "New: " : deleted ? "Deleted: " : "Changed: ") + change.Name, "rl-text rl-gap");
         }
     }
@@ -228,6 +270,7 @@ namespace RavenLink
     {
         readonly VisualElement card;
         readonly Button[] levels = new Button[3];
+        readonly Image warning;
         readonly Label description;
         int revision = -1;
 
@@ -242,10 +285,13 @@ namespace RavenLink
                 var level = (AccessLevel)i;
                 levels[i] = Ui.Button(row, "rl-seg", icons[i], names[i], () => Choose(level));
             }
-            description = Ui.Text(card, string.Empty, "rl-text");
+            var line = Ui.Box(card, "rl-row rl-top");
+            warning = Ui.Icon(line, "exclamation-triangle-fill", 16f);
+            warning.style.marginRight = 8f;
+            description = Ui.Text(line, string.Empty, "rl-text rl-grow");
             Ui.Separator(card);
             var audit = Ui.Box(card, "rl-row");
-            Ui.Icon(audit, "journal-text", Ui.AccentLight, 14f);
+            Ui.Icon(audit, "journal-text", 14f);
             Ui.Text(audit, "Every call is recorded, with its arguments and result.", "rl-sub rl-grow rl-gap");
             Ui.Button(audit, "rl-btn rl-btn--quiet rl-gap", "box-arrow-up-right", "Audit log", RevealAudit);
         }
@@ -281,13 +327,8 @@ namespace RavenLink
             revision = McpSettings.Revision;
             var current = McpSettings.Access;
             card.EnableInClassList("rl-card--warn", current == AccessLevel.Full);
-            for (var i = 0; i < levels.Length; i++)
-            {
-                var on = i == (int)current;
-                levels[i].EnableInClassList("rl-seg--on", on && current != AccessLevel.Full);
-                levels[i].EnableInClassList("rl-seg--warn", on && current == AccessLevel.Full);
-                levels[i].Q<Image>().tintColor = !on ? Ui.Dim : current == AccessLevel.Full ? Ui.Warn : Ui.AccentLight;
-            }
+            for (var i = 0; i < levels.Length; i++) levels[i].EnableInClassList("rl-seg--on", i == (int)current);
+            Ui.Show(warning, current == AccessLevel.Full);
             description.text = Describe(current);
         }
     }

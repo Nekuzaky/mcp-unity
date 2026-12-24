@@ -46,7 +46,7 @@ namespace RavenLink.Tests
         {
             var all = ToolRegistry.Discover().All.ToList();
             var tools = all.Where(t => t.Handler.Method.DeclaringType.Assembly.GetName().Name.StartsWith("RavenLink.Editor")).ToList();
-            Assert.AreEqual(45, tools.Count);
+            Assert.AreEqual(46, tools.Count);
             Assert.AreEqual(tools.Count, tools.Select(t => t.Name).Distinct().Count());
             Assert.IsTrue(tools.All(t => !string.IsNullOrWhiteSpace(t.Description)));
             Assert.IsTrue(tools.All(t => t.Name == t.Name.ToLowerInvariant()));

@@ -77,13 +77,14 @@ namespace RavenLink
             var count = GraphicsStats.SampleCount;
             var scale = 50f;
             for (var i = 0; i < count; i++) scale = Mathf.Max(scale, GraphicsStats.SampleAt(i));
+            var ink = context.visualElement.resolvedStyle.color;
             painter.lineWidth = 1f;
-            painter.strokeColor = new Color(1f, 1f, 1f, 0.09f);
+            painter.strokeColor = new Color(ink.r, ink.g, ink.b, 0.16f);
             Guide(painter, rect, 16.7f / scale);
             Guide(painter, rect, 33.3f / scale);
             if (count < 2) return;
             painter.lineWidth = 1.5f;
-            painter.strokeColor = Ui.Accent;
+            painter.strokeColor = ink;
             painter.BeginPath();
             for (var i = 0; i < count; i++)
             {
@@ -241,7 +242,8 @@ namespace RavenLink
             var fraction = total > 0 ? Mathf.Clamp01((float)((double)used / total)) : 0f;
             Ui.Set(amounts[index], GraphicsPage.Megabytes(used) + " / " + GraphicsPage.Megabytes(total));
             fills[index].style.width = Length.Percent(fraction * 100f);
-            fills[index].style.backgroundColor = fraction > 0.85f ? Ui.Bad : fraction > 0.65f ? Ui.Warn : Ui.Accent;
+            amounts[index].EnableInClassList("rl-strong", fraction > 0.65f);
+            amounts[index].EnableInClassList("rl-alert", fraction > 0.85f);
         }
 
         protected override void Read()

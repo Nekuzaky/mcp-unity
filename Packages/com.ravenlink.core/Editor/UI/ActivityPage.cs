@@ -8,9 +8,18 @@ namespace RavenLink
 {
     static class CallRows
     {
-        public static Color ColorOf(CallRecord call)
+        public static string IconOf(CallRecord call)
         {
-            return call.Ok ? AiSceneDrawer.KindColor(AiActivity.KindOf(call.Tool)) : Ui.Bad;
+            if (!call.Ok) return "exclamation-triangle-fill";
+            if (call.Tool == BatchRun.ToolName) return "boxes";
+            switch (AiActivity.KindOf(call.Tool))
+            {
+                case AiActivity.Kind.Create: return "stars";
+                case AiActivity.Kind.Edit: return "arrow-left-right";
+                case AiActivity.Kind.Property: return "wrench-adjustable";
+                case AiActivity.Kind.Delete: return "x-circle-fill";
+                default: return "activity";
+            }
         }
 
         public static List<CallRow> Pool(VisualElement parent, int size, bool detailed)
@@ -29,7 +38,7 @@ namespace RavenLink
 
     sealed class CallRow : VisualElement
     {
-        readonly VisualElement square;
+        readonly Image kind;
         readonly Label tool;
         readonly Label target;
         readonly Label duration;
@@ -41,7 +50,8 @@ namespace RavenLink
         {
             AddToClassList("rl-feed-row");
             var line = Ui.Box(this, "rl-row");
-            square = Ui.Box(line, "rl-square");
+            kind = Ui.Icon(line, "activity", 12f);
+            kind.AddToClassList("rl-kind");
             tool = Ui.Text(line, string.Empty, "rl-call");
             target = Ui.Text(line, string.Empty, "rl-sub rl-object");
             duration = Ui.Text(line, string.Empty, "rl-sub rl-gap");
@@ -58,9 +68,9 @@ namespace RavenLink
             call = value;
             Ui.Show(this, value != null);
             if (value == null) return;
-            square.style.backgroundColor = CallRows.ColorOf(value);
+            kind.image = McpIcons.Bootstrap(CallRows.IconOf(value));
             tool.text = value.Tool;
-            tool.EnableInClassList("rl-bad", !value.Ok);
+            tool.EnableInClassList("rl-alert", !value.Ok);
             target.text = value.Target ?? string.Empty;
             duration.text = value.Milliseconds + " ms";
             var framed = value.Subject != null;
@@ -159,7 +169,7 @@ namespace RavenLink
             requests.text = next.RequestCount.ToString();
             calls.text = McpBootstrap.TotalCalls.ToString();
             errors.text = McpBootstrap.TotalErrors.ToString();
-            errors.EnableInClassList("rl-bad", McpBootstrap.TotalErrors > 0);
+            errors.EnableInClassList("rl-alert", McpBootstrap.TotalErrors > 0);
             average.text = (recent.Length == 0 ? 0 : (int)recent.Average(c => c.Milliseconds)) + " ms";
         }
     }
@@ -229,6 +239,7 @@ namespace RavenLink
                 ok[i].EnableInClassList("rl-bar-idle", sum == 0);
                 ok[i].style.height = passed;
                 failed[i].style.height = sum == 0 ? 0f : height - passed;
+                Ui.Show(failed[i], bad[i] > 0);
             }
         }
     }

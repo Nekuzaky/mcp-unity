@@ -49,6 +49,7 @@ namespace RavenLink
     {
         public readonly List<object> Content = new List<object>();
         public string Target;
+        public string Unlisted;
         public UnityEngine.Object Subject;
 
         public static ToolResult Text(string text)
@@ -145,6 +146,8 @@ namespace RavenLink
     public sealed class ToolArgs
     {
         readonly Dictionary<string, object> map;
+        public bool InBatch;
+        public Func<List<object>, ToolResult> RunSteps;
 
         public ToolArgs(Dictionary<string, object> map)
         {

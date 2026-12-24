@@ -5,7 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
+- **Batches.** `run_batch` runs up to 100 tool calls in one request: one round trip, one undo step, one line in the activity list. If a step fails, the earlier ones are undone. Only read-only and reviewable tools can be steps, and the audit log keeps a line for each.
 - **One button to connect a client.** Claude Code, Cursor and VS Code get their config file in the project, ChatGPT desktop and Codex an entry in `config.toml` (asked first, previous file kept), Claude Desktop an extension with the bridge inside. Other servers in an existing file are kept.
 - Each client has a card that shows when it is connected or last seen.
 - **Project check.** The written address carries the project's id, and an Editor that has another project open refuses the call (HTTP 409) instead of letting the AI edit the wrong one.
@@ -14,8 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `Undoable = true` on `[McpTool]`, and `McpReview.Created`, `WillChange` and `WillDelete`, so your own tools can be reviewed.
 - `overwrite` argument on `write_text_asset`, `create_material`, `create_prefab` and `create_scene`.
 - `get_editor_state` reports `script_compilation_failed`, and `/health` the project name and id.
+- Documentation pages for the window, batches, the protocol, settings and files, troubleshooting and the architecture, with new screenshots.
 
 ### Changed
+- **Black and white.** The window, the overlay, the Scene view effects and the review panel use no colour, and the window follows the Editor's light or dark theme. Shape now says what colour did: filled or hollow, solid or dashed, inverted for errors and destructive actions. The logo is black and white too.
 - The Server window and the Scene view overlay are rebuilt with UI Toolkit and redraw only when something changes.
 - The bridge forwards the client's name and session, so Claude Desktop is recognised.
 - **MCP Unity is now RavenLink.** The package id is `com.ravenlink.core`, the namespace `RavenLink`, the bridge `ravenlink-bridge.mjs` and its variables `RAVENLINK_*`. Classes and attributes keep their `Mcp` prefix.
