@@ -22,7 +22,7 @@ namespace RavenLink
             if (IsLocal(headers)) return Allow();
 
             if (string.IsNullOrEmpty(token)) return Deny(401, "Remote access needs a token.");
-            if (ConstantTimeEquals(BearerToken(headers), token) || ConstantTimeEquals(QueryToken(query), token)) return Allow();
+            if (ConstantTimeEquals(BearerToken(headers), token) || ConstantTimeEquals(QueryValue(query, "token"), token)) return Allow();
             return Deny(401, "Missing or invalid token.");
         }
 
@@ -75,13 +75,13 @@ namespace RavenLink
             return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? value.Substring(prefix.Length).Trim() : null;
         }
 
-        static string QueryToken(string query)
+        public static string QueryValue(string query, string key)
         {
             if (string.IsNullOrEmpty(query)) return null;
             foreach (var pair in query.TrimStart('?').Split('&'))
             {
                 var eq = pair.IndexOf('=');
-                if (eq > 0 && pair.Substring(0, eq) == "token") return Uri.UnescapeDataString(pair.Substring(eq + 1));
+                if (eq > 0 && pair.Substring(0, eq) == key) return Uri.UnescapeDataString(pair.Substring(eq + 1));
             }
             return null;
         }

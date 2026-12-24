@@ -19,6 +19,8 @@ namespace RavenLink
         static volatile int cachedAccess = (int)AccessLevel.Standard;
         static volatile bool cachedReview;
 
+        public static int Revision { get; private set; }
+
         public static void Load()
         {
             if (EditorPrefs.HasKey(Key("access"))) cachedAccess = EditorPrefs.GetInt(Key("access"), (int)AccessLevel.Standard);
@@ -54,13 +56,21 @@ namespace RavenLink
         public static int Port
         {
             get => EditorPrefs.GetInt(Key("port"), DefaultPort);
-            set => EditorPrefs.SetInt(Key("port"), Mathf.Clamp(value, 1024, 65535));
+            set
+            {
+                EditorPrefs.SetInt(Key("port"), Mathf.Clamp(value, 1024, 65535));
+                Revision++;
+            }
         }
 
         public static bool AutoStart
         {
             get => EditorPrefs.GetBool(Key("autostart"), true);
-            set => EditorPrefs.SetBool(Key("autostart"), value);
+            set
+            {
+                EditorPrefs.SetBool(Key("autostart"), value);
+                Revision++;
+            }
         }
 
         public static bool ShowAiActivity
@@ -70,6 +80,7 @@ namespace RavenLink
             {
                 EditorPrefs.SetBool(Key("aiscene"), value);
                 AiActivity.Enabled = value;
+                Revision++;
             }
         }
 
@@ -80,6 +91,7 @@ namespace RavenLink
             {
                 EditorPrefs.SetBool(Key("aicine"), value);
                 AiActivity.Cinematic = value;
+                Revision++;
             }
         }
 
@@ -90,6 +102,7 @@ namespace RavenLink
             {
                 EditorPrefs.SetBool(Key("aifollow"), value);
                 AiActivity.Follow = value;
+                Revision++;
             }
         }
 
@@ -100,6 +113,7 @@ namespace RavenLink
             {
                 EditorPrefs.SetBool(Key("review"), value);
                 cachedReview = value;
+                Revision++;
             }
         }
 
@@ -110,6 +124,7 @@ namespace RavenLink
             {
                 EditorPrefs.SetInt(Key("access"), (int)value);
                 cachedAccess = (int)value;
+                Revision++;
             }
         }
 
@@ -130,6 +145,7 @@ namespace RavenLink
             var token = NewToken();
             EditorPrefs.SetString(Key("token"), token);
             cachedToken = token;
+            Revision++;
         }
 
         static string NewToken()

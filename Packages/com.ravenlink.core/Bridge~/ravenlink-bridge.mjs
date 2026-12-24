@@ -8,10 +8,14 @@ const retryDelayMs = Number(process.env.RAVENLINK_RETRY_DELAY_MS || 1500);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
+let session = "";
+let client = "";
 
 async function post(body) {
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
+  headers["User-Agent"] = `ravenlink-bridge ${client}`.trim();
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (session) headers["Mcp-Session-Id"] = session;
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -39,8 +43,13 @@ async function forward(line) {
     }
   };
 
+  if (request?.method === "initialize") {
+    client = String(request.params?.clientInfo?.name ?? "").replace(/[^\x20-\x7e]/g, "");
+  }
+
   try {
     const response = await post(line);
+    session = response.headers.get("mcp-session-id") ?? session;
     const text = await response.text();
     if (response.ok) {
       if (response.status !== 202 && text.length > 0) process.stdout.write(text.trim() + "\n");

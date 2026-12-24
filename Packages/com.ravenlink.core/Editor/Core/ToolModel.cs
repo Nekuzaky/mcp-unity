@@ -48,6 +48,8 @@ namespace RavenLink
     public sealed class ToolResult
     {
         public readonly List<object> Content = new List<object>();
+        public string Target;
+        public UnityEngine.Object Subject;
 
         public static ToolResult Text(string text)
         {

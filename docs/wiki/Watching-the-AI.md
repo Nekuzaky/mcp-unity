@@ -1,6 +1,6 @@
 # Watching the AI
 
-Three optional views show what the AI is doing in your project. They work with every client, and they cost nothing while nothing happens.
+Optional views show what the AI is doing in your project. They work with every client. The Server window and the overlay redraw only when something changes.
 
 ## In the Scene view
 
@@ -19,6 +19,12 @@ Each mark is a glowing box with corner brackets and a label such as `~ set_trans
 
 **Show the AI at work** switches everything off. **Follow with the camera** makes the Scene view frame each object the AI changes; it is off by default. All three are in the overlay and on the Dashboard.
 
+## The Server window
+
+At the top of the Dashboard, a line links your AI to Unity: it names the client that spoke last, and a dot travels along it on each call, in the colour of the action. Below, the **Activity** card lists the last calls. A click on a line selects the object the call touched and frames it in the Scene view.
+
+The **Activity** tab adds the totals, a graph of calls per five seconds, the errors with their message, an errors-only filter and the audit log.
+
 ## The status overlay
 
 The Scene view has a **RavenLink** overlay (open the overlay menu in the Scene view if it is hidden). It shows:
@@ -26,7 +32,7 @@ The Scene view has a **RavenLink** overlay (open the overlay menu in the Scene v
 - the logo, whether the server is running and its port;
 - the access level: Read-only, Standard or Full access;
 - what the AI is doing now (`AI working: create_gameobject`), or when its last call was;
-- the three toggles above;
+- switches for **Show the AI at work**, **Cinematic effects** and **Follow with the camera**;
 - the **Review AI changes** switch, and how many changes are waiting.
 
 It is the only feedback you need with the Server window closed. When a client connects, the Console also logs its name once.

@@ -24,6 +24,7 @@
 | --- | --- |
 | **Nothing else to install** | The server is C# inside the Editor and speaks MCP over local HTTP. No Node, Python or companion process for Claude Code, Cursor or VS Code. |
 | **Understands your project** | Read and set any serialized field of any component, ScriptableObject or material by property path, so the AI configures your own scripts without a dedicated tool. |
+| **One button to connect** | Claude Code, Claude Desktop, ChatGPT desktop and Codex, Cursor and VS Code each get their config written from the Server window, and their card says when they are connected. |
 | **Permissions you control** | Three access levels: Read-only, Standard and Full access. Code execution, builds, tests and package changes only exist at Full access. Every call, allowed or refused, goes to an audit log. Scene edits are undo steps. |
 | **Accept or reject** | Turn on **Review AI changes**: the AI's scene changes show as ghosts and wait for your decision. [How it works](../../docs/wiki/Review.md). |
 | **Sees what it did** | `screenshot` returns the Game or Scene view as an image, and `get_console_logs` returns the errors it just caused. |
@@ -51,14 +52,13 @@ Requires Unity 2022.3 LTS or newer.
 ## Quick start
 
 1. Open the project. The server starts on `http://127.0.0.1:8090/mcp`.
-2. Open **Tools → RavenLink → Server** to see the state and copy a connection command.
-3. Connect your client:
+2. Open **Tools → RavenLink → Server** and press **Connect** on your client's card. For Claude Code, this does the same from a terminal:
 
 ```bash
 claude mcp add --transport http unity http://127.0.0.1:8090/mcp
 ```
 
-4. Ask: *"List the scene hierarchy and tell me what is missing for a playable character."*
+3. Ask: *"List the scene hierarchy and tell me what is missing for a playable character."*
 
 ## Tools
 

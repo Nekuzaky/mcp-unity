@@ -1,36 +1,114 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace RavenLink
 {
-    public sealed partial class McpWindow : EditorWindow
-    {
-        enum Tab { Dashboard, Connect, Tools, Graphics, Activity }
-        enum ToolFilter { All, Read, Write, Destructive, Full }
+    enum WindowTab { Dashboard, Connect, Tools, Graphics, Activity }
 
-        const float MaxContentWidth = 980f;
+    [Serializable]
+    sealed class WindowState
+    {
+        public WindowTab Tab;
+        public string Search = string.Empty;
+        public int Filter;
+        public bool ErrorsOnly;
+        public string TunnelUrl = string.Empty;
+        public bool ShowToken;
+        public List<string> Expanded = new List<string>();
+    }
+
+    abstract class RavenPage : RavenView
+    {
+        readonly List<RavenView> parts = new List<RavenView>();
+
+        protected RavenPage()
+        {
+            AddToClassList("rl-page");
+        }
+
+        protected void Part(RavenView part)
+        {
+            parts.Add(part);
+            Add(part);
+        }
+
+        public override void Refresh()
+        {
+            for (var i = 0; i < parts.Count; i++) parts[i].Refresh();
+        }
+    }
+
+    sealed class HeaderBar : RavenView
+    {
+        readonly VisualElement pill;
+        readonly VisualElement dot;
+        readonly Label pillText;
+        readonly Button toggle;
+        int mode = -1;
+        int port = -1;
+
+        public HeaderBar()
+        {
+            AddToClassList("rl-header");
+            Ui.Icon(Ui.Box(this, "rl-logo"), null, Color.white, 26f);
+            var column = Ui.Box(this, "rl-grow");
+            Ui.Text(column, "RavenLink", "rl-title");
+            Ui.Text(column, Application.productName + " · Unity " + Short(Application.unityVersion), "rl-sub");
+            pill = Ui.Box(this, "rl-pill");
+            dot = Ui.Box(pill, "rl-dot");
+            pillText = Ui.Text(pill, string.Empty, "rl-text rl-strong");
+            toggle = Ui.Button(this, "rl-btn rl-btn--quiet", "stop-fill", "Stop", Flip);
+        }
+
+        static string Short(string version)
+        {
+            var parts = version.Split('.');
+            return parts.Length < 2 ? version : parts[0] + "." + parts[1];
+        }
+
+        static void Flip()
+        {
+            if (McpServer.Instance.Running) McpBootstrap.StopServer();
+            else McpBootstrap.StartServer();
+        }
+
+        public override void Refresh()
+        {
+            var server = McpServer.Instance;
+            var next = !server.Running ? 0 : EditorApplication.isCompiling ? 2 : 1;
+            if (next == mode && server.Port == port) return;
+            mode = next;
+            port = server.Port;
+            pill.EnableInClassList("rl-pill--on", next == 1);
+            pill.EnableInClassList("rl-pill--busy", next == 2);
+            dot.style.backgroundColor = next == 1 ? Ui.Good : next == 2 ? Ui.Warn : Ui.Bad;
+            pillText.text = next == 0 ? "Stopped" : next == 2 ? "Compiling" : "Running · " + port;
+            toggle.Q<Label>().text = server.Running ? "Stop" : "Start";
+            toggle.Q<Image>().image = McpIcons.Bootstrap(server.Running ? "stop-fill" : "play-fill");
+            toggle.EnableInClassList("rl-btn--primary", !server.Running);
+        }
+    }
+
+    public sealed class McpWindow : EditorWindow
+    {
+        const long RefreshMilliseconds = 200;
         const string StartMenu = "Tools/RavenLink/Start Server";
         const string StopMenu = "Tools/RavenLink/Stop Server";
-        const string DocsUrl = "https://github.com/Nekuzaky/ravenlink/tree/main/docs/wiki";
-        const string ChangelogUrl = "https://github.com/Nekuzaky/ravenlink/blob/main/Packages/com.ravenlink.core/CHANGELOG.md";
-        const string IssuesUrl = "https://github.com/Nekuzaky/ravenlink/issues/new/choose";
+        const string Repository = "https://github.com/Nekuzaky/ravenlink";
+        const string DocsUrl = Repository + "/tree/main/docs/wiki";
+        const string ChangelogUrl = Repository + "/blob/main/Packages/com.ravenlink.core/CHANGELOG.md";
+        const string IssuesUrl = Repository + "/issues/new/choose";
         const string SponsorUrl = "https://github.com/sponsors/nekuzaky";
 
-        Tab tab;
-        ToolFilter filter;
-        string search = string.Empty;
-        string portText;
-        string tunnelUrl = string.Empty;
-        string copiedKey;
-        double copiedUntil;
-        double nextRepaint;
-        bool showToken;
-        bool errorsOnly;
-        Vector2 scroll;
-        readonly HashSet<string> expanded = new HashSet<string>();
+        [SerializeField] WindowState state = new WindowState();
+        readonly Button[] tabs = new Button[5];
+        HeaderBar header;
+        ScrollView scroll;
+        RavenView page;
+        Connections connections;
 
         [MenuItem("Tools/RavenLink/Server", false, 0)]
         public static void Open()
@@ -64,168 +142,80 @@ namespace RavenLink
         {
             titleContent = new GUIContent("RavenLink", McpIcons.Logo);
             minSize = new Vector2(520f, 560f);
-            portText = McpSettings.Port.ToString();
-            EditorApplication.update += Tick;
         }
 
-        void OnDisable()
+        void OnFocus()
         {
-            EditorApplication.update -= Tick;
-            ReleaseTextures();
+            connections?.Invalidate();
         }
 
-        void Tick()
+        void CreateGUI()
         {
-            var now = EditorApplication.timeSinceStartup;
-            if (now < nextRepaint) return;
-            nextRepaint = now + (tab == Tab.Graphics || AiActivity.Working ? 0.1 : 0.25);
-            Repaint();
+            var root = rootVisualElement;
+            root.Clear();
+            Ui.Theme(root);
+            root.AddToClassList("rl-root");
+            connections = new Connections();
+            header = new HeaderBar();
+            root.Add(header);
+            BuildTabs(root);
+            scroll = new ScrollView();
+            scroll.AddToClassList("rl-scroll");
+            root.Add(scroll);
+            BuildFooter(root);
+            OpenTab(state.Tab);
+            root.schedule.Execute(Refresh).Every(RefreshMilliseconds);
         }
 
-        void OnGUI()
+        void BuildTabs(VisualElement root)
         {
-            EnsureStyles();
-            EditorGUI.DrawRect(new Rect(0, 0, position.width, position.height), Bg);
+            var bar = Ui.Box(root, "rl-tabs");
+            var icons = new[] { "house-door-fill", "plug-fill", "tools", "speedometer2", "activity" };
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                var tab = (WindowTab)i;
+                tabs[i] = Ui.Button(bar, "rl-tab", icons[i], tab.ToString(), () => OpenTab(tab));
+            }
+        }
 
-            DrawHeader();
-            DrawTabs();
+        static void BuildFooter(VisualElement root)
+        {
+            var bar = Ui.Box(root, "rl-footer");
+            Ui.Button(bar, "rl-foot", "book", "Docs", () => Application.OpenURL(DocsUrl));
+            Ui.Button(bar, "rl-foot", "file-earmark-text", "Changelog", () => Application.OpenURL(ChangelogUrl));
+            Ui.Button(bar, "rl-foot", "bug-fill", "Report a bug", () => Application.OpenURL(IssuesUrl));
+            Ui.Box(bar, "rl-grow");
+            Ui.Button(bar, "rl-foot", "heart-fill", "Sponsor", () => Application.OpenURL(SponsorUrl));
+        }
 
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(16);
-            GUILayout.FlexibleSpace();
-            GUILayout.BeginVertical(GUILayout.MaxWidth(MaxContentWidth), GUILayout.ExpandWidth(true));
-            GUILayout.Space(14);
+        internal void OpenTab(WindowTab tab)
+        {
+            state.Tab = tab;
+            for (var i = 0; i < tabs.Length; i++) tabs[i].EnableInClassList("rl-tab--on", i == (int)tab);
+            scroll.Clear();
+            page = Build(tab);
+            scroll.Add(page);
+            scroll.scrollOffset = Vector2.zero;
+            Refresh();
+        }
+
+        RavenView Build(WindowTab tab)
+        {
             switch (tab)
             {
-                case Tab.Dashboard: DrawDashboard(); break;
-                case Tab.Connect: DrawConnect(); break;
-                case Tab.Tools: DrawTools(); break;
-                case Tab.Graphics: DrawGraphics(); break;
-                default: DrawActivity(); break;
-            }
-            GUILayout.Space(8);
-            GUILayout.EndVertical();
-            GUILayout.FlexibleSpace();
-            GUILayout.Space(16);
-            GUILayout.EndHorizontal();
-            GUILayout.EndScrollView();
-
-            DrawFooter();
-        }
-
-        void DrawHeader()
-        {
-            var band = GUILayoutUtility.GetRect(1, 3, GUILayout.ExpandWidth(true));
-            const int slices = 48;
-            var width = band.width / slices;
-            for (var i = 0; i < slices; i++)
-                EditorGUI.DrawRect(new Rect(band.x + i * width, band.y, width + 1, band.height), Color.Lerp(AccentLight, Accent, i / (float)slices));
-
-            GUILayout.Space(12);
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(16);
-            DrawLogo(GUILayoutUtility.GetRect(40, 40, GUILayout.Width(40), GUILayout.Height(40)));
-            GUILayout.Space(10);
-            GUILayout.BeginVertical();
-            GUILayout.Label("RavenLink", styleTitle);
-            GUILayout.Label("v" + McpInfo.Version + "  ·  Unity " + Application.unityVersion, styleDim);
-            GUILayout.EndVertical();
-            GUILayout.FlexibleSpace();
-            var server = McpServer.Instance;
-            GUILayout.BeginVertical();
-            GUILayout.Space(7);
-            Pill(server.Running, server.Running ? "Running  ·  :" + server.Port : "Stopped");
-            GUILayout.EndVertical();
-            GUILayout.Space(16);
-            GUILayout.EndHorizontal();
-            GUILayout.Space(10);
-        }
-
-        void DrawTabs()
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(10);
-            foreach (Tab t in Enum.GetValues(typeof(Tab)))
-            {
-                var selected = t == tab;
-                if (IconButton(TabIcon(t), TabLabel(t), selected ? styleTabOn : styleTab, selected ? Accent : Dim, selected ? Text : Dim, 32f, -1f, 15f)) { tab = t; scroll = Vector2.zero; }
-                if (selected)
-                {
-                    var r = GUILayoutUtility.GetLastRect();
-                    EditorGUI.DrawRect(new Rect(r.x + 10, r.yMax - 2, r.width - 20, 2), Accent);
-                }
-            }
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-            var line = GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true));
-            EditorGUI.DrawRect(line, Border);
-        }
-
-        static string TabLabel(Tab t)
-        {
-            switch (t)
-            {
-                case Tab.Dashboard: return "Dashboard";
-                case Tab.Connect: return "Connect";
-                case Tab.Tools: return "Tools";
-                case Tab.Graphics: return "Graphics";
-                default: return "Activity";
+                case WindowTab.Connect: return new ConnectPage(connections, state);
+                case WindowTab.Tools: return new ToolsPage(state);
+                case WindowTab.Graphics: return new GraphicsPage();
+                case WindowTab.Activity: return new ActivityPage(state);
+                default: return new DashboardPage(connections);
             }
         }
 
-        static string TabIcon(Tab t)
+        void Refresh()
         {
-            switch (t)
-            {
-                case Tab.Dashboard: return "house-door-fill";
-                case Tab.Connect: return "plug-fill";
-                case Tab.Tools: return "tools";
-                case Tab.Graphics: return "speedometer2";
-                default: return "activity";
-            }
-        }
-
-        void DrawFooter()
-        {
-            var line = GUILayoutUtility.GetRect(1, 1, GUILayout.ExpandWidth(true));
-            EditorGUI.DrawRect(line, Border);
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(12);
-            if (LinkButton("book", "Docs")) Application.OpenURL(DocsUrl);
-            if (LinkButton("file-earmark-text", "Changelog")) Application.OpenURL(ChangelogUrl);
-            if (LinkButton("bug-fill", "Report a bug")) Application.OpenURL(IssuesUrl);
-            GUILayout.FlexibleSpace();
-            if (LinkButton("heart-fill", "Sponsor")) Application.OpenURL(SponsorUrl);
-            GUILayout.Space(12);
-            GUILayout.EndHorizontal();
-            GUILayout.Space(4);
-        }
-
-        void Copy(string key, string text)
-        {
-            GUIUtility.systemCopyBuffer = text;
-            copiedKey = key;
-            copiedUntil = EditorApplication.timeSinceStartup + 1.6;
-        }
-
-        bool CopyButton(string key, string text, float width = 92f, string label = "Copy")
-        {
-            var done = copiedKey == key && EditorApplication.timeSinceStartup < copiedUntil;
-            var clicked = done
-                ? IconButton("check2", string.IsNullOrEmpty(label) ? string.Empty : "Copied", styleButtonGood, Good, Good, 26f, width)
-                : IconButton("clipboard", label, styleButton, AccentLight, Text, 26f, width);
-            if (clicked) Copy(key, text);
-            return clicked;
-        }
-
-        string Url() { return "http://127.0.0.1:" + McpSettings.Port + "/mcp"; }
-
-        static string AgeText(TimeSpan span)
-        {
-            if (span.TotalSeconds < 60) return (int)span.TotalSeconds + " s";
-            if (span.TotalMinutes < 60) return (int)span.TotalMinutes + " min";
-            return (int)span.TotalHours + " h " + span.Minutes + " min";
+            if (header == null || page == null) return;
+            header.Refresh();
+            page.Refresh();
         }
     }
 }

@@ -13,9 +13,20 @@ namespace RavenLink
     public static class McpIcons
     {
         static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
-        static string root;
+        static string packagePath;
 
         public static Texture2D Logo => Load("ravenlink_logo");
+
+        public static string PackagePath
+        {
+            get
+            {
+                if (packagePath != null) return packagePath;
+                var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(McpIcons).Assembly);
+                packagePath = package != null ? package.assetPath : "Packages/com.ravenlink.core";
+                return packagePath;
+            }
+        }
 
         public static Texture2D Bootstrap(string name)
         {
@@ -25,14 +36,8 @@ namespace RavenLink
         static Texture2D Load(string file)
         {
             if (Cache.TryGetValue(file, out var cached) && cached != null) return cached;
-            if (root == null)
-            {
-                var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(McpIcons).Assembly);
-                var baseFolder = package != null ? package.assetPath : "Packages/com.ravenlink.core";
-                root = baseFolder + "/Editor/Icons/";
-            }
             var sub = file.StartsWith("bs_") ? "Glyphs/" : string.Empty;
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(root + sub + file + ".png");
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(PackagePath + "/Editor/Icons/" + sub + file + ".png");
             Cache[file] = texture;
             return texture;
         }

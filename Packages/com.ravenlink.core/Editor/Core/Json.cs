@@ -47,6 +47,41 @@ namespace RavenLink
             public bool Started;
         }
 
+        public static string Pretty(string compact)
+        {
+            Debug.Assert(!string.IsNullOrEmpty(compact), "compact JSON is required");
+            var sb = new StringBuilder(compact.Length * 2);
+            var depth = 0;
+            var quoted = false;
+            for (var i = 0; i < compact.Length; i++)
+            {
+                var c = compact[i];
+                if (quoted)
+                {
+                    sb.Append(c);
+                    if (c == '\\') sb.Append(compact[++i]);
+                    else if (c == '"') quoted = false;
+                }
+                else if ((c == '{' || c == '[') && compact[i + 1] != '}' && compact[i + 1] != ']') Break(sb.Append(c), ++depth);
+                else if (c == '{' || c == '[') sb.Append(c).Append(compact[++i]);
+                else if (c == '}' || c == ']') Break(sb, --depth).Append(c);
+                else if (c == ',') Break(sb.Append(c), depth);
+                else if (c == ':') sb.Append(": ");
+                else
+                {
+                    sb.Append(c);
+                    quoted = c == '"';
+                }
+            }
+            Debug.Assert(depth == 0, "every bracket is closed");
+            return sb.ToString();
+        }
+
+        static StringBuilder Break(StringBuilder sb, int depth)
+        {
+            return sb.Append('\n').Append(' ', depth * 2);
+        }
+
         static void WriteValue(StringBuilder sb, object value, List<Frame> stack)
         {
             Debug.Assert(sb != null && stack != null, "writer state is required");

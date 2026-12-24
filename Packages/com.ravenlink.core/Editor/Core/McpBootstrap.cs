@@ -16,6 +16,8 @@ namespace RavenLink
         public long Milliseconds;
         public bool Ok;
         public string Note;
+        public string Target;
+        public UnityEngine.Object Subject;
     }
 
     [InitializeOnLoad]
@@ -28,6 +30,8 @@ namespace RavenLink
         static readonly List<CallRecord> Calls = new List<CallRecord>();
         public static int TotalCalls;
         public static int TotalErrors;
+        public static int Revision;
+        const string ClientsKey = "RavenLink.clients";
 
         static McpBootstrap()
         {
@@ -50,8 +54,11 @@ namespace RavenLink
             };
             McpServer.Instance.Configure(dispatcher, () => McpSettings.Token);
             McpServer.Instance.Project = Application.productName;
+            McpServer.Instance.ProjectId = PlayerSettings.productGUID.ToString("N").Substring(0, 8);
+            McpServer.Instance.Clients.Import(SessionState.GetString(ClientsKey, string.Empty));
 
             AssemblyReloadEvents.beforeAssemblyReload += () => McpServer.Instance.Stop();
+            AssemblyReloadEvents.beforeAssemblyReload += () => SessionState.SetString(ClientsKey, McpServer.Instance.Clients.Export());
             EditorApplication.quitting += () => McpServer.Instance.Stop();
 
             if (McpSettings.AutoStart && !Application.isBatchMode)
@@ -99,11 +106,14 @@ namespace RavenLink
             var ms = call.Milliseconds;
             var ok = call.Ok;
             var note = call.Note;
+            var target = call.Target;
+            var subject = call.Subject;
             lock (Calls)
             {
                 TotalCalls++;
+                Revision++;
                 if (!ok) TotalErrors++;
-                Calls.Add(new CallRecord { Time = DateTime.Now, Tool = tool, Milliseconds = ms, Ok = ok, Note = note });
+                Calls.Add(new CallRecord { Time = DateTime.Now, Tool = tool, Milliseconds = ms, Ok = ok, Note = note, Target = target, Subject = subject });
                 if (Calls.Count > LogCapacity) Calls.RemoveAt(0);
             }
         }
@@ -115,7 +125,11 @@ namespace RavenLink
 
         public static void ClearCalls()
         {
-            lock (Calls) Calls.Clear();
+            lock (Calls)
+            {
+                Calls.Clear();
+                Revision++;
+            }
         }
     }
 

@@ -22,7 +22,11 @@ Unity throttles an Editor that does not have focus. Set **Edit → Preferences �
 
 ## Two Unity projects are open at once
 
-The second one finds port 8090 taken, listens on the next free port instead (8091, 8092…) and remembers it. A line in the Console says which, and **Connect** shows the matching URL. Each project then keeps its own port, so add one MCP server per project in your client, for example `unity-shooter` and `unity-menus`.
+The second one finds port 8090 taken, listens on the next free port instead (8091, 8092…) and remembers it. A line in the Console says which. Press **Connect** in that project: Claude Code, Cursor, VS Code and Claude Desktop get a config of their own for it. In a config shared by every project, such as `config.toml`, add one server per project under different names, for example `unity-shooter` and `unity-menus`.
+
+## "This config belongs to another Unity project"
+
+The Editor answering on that port has another project open. Open the project the config was written for, or press **Connect** in the RavenLink window of this one.
 
 ## "No free port" warning
 

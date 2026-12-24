@@ -6,14 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **One button to connect a client.** Claude Code, Cursor and VS Code get their config file in the project, ChatGPT desktop and Codex an entry in `config.toml` (asked first, previous file kept), Claude Desktop an extension with the bridge inside. Other servers in an existing file are kept.
+- Each client has a card that shows when it is connected or last seen.
+- **Project check.** The written address carries the project's id, and an Editor that has another project open refuses the call (HTTP 409) instead of letting the AI edit the wrong one.
+- A click on a call in the activity list selects the object it touched and frames it in the Scene view.
 - **Review AI changes** (overlay and Dashboard, off by default): the AI's scene changes wait for you. Ghosts in the Scene view show what is new, what moved and what was deleted; **Accept** keeps them, **Reject** puts the scene back with Undo, and the list follows Ctrl+Z and Ctrl+Y. While reviewing, tools that cannot be undone are refused. `get_editor_state` reports what is pending and the last decision.
 - `Undoable = true` on `[McpTool]`, and `McpReview.Created`, `WillChange` and `WillDelete`, so your own tools can be reviewed.
 - `overwrite` argument on `write_text_asset`, `create_material`, `create_prefab` and `create_scene`.
-- `get_editor_state` reports `script_compilation_failed`, and `/health` the project name.
+- `get_editor_state` reports `script_compilation_failed`, and `/health` the project name and id.
 
 ### Changed
+- The Server window and the Scene view overlay are rebuilt with UI Toolkit and redraw only when something changes.
+- The bridge forwards the client's name and session, so Claude Desktop is recognised.
 - **MCP Unity is now RavenLink.** The package id is `com.ravenlink.core`, the namespace `RavenLink`, the bridge `ravenlink-bridge.mjs` and its variables `RAVENLINK_*`. Classes and attributes keep their `Mcp` prefix.
-- To upgrade from 0.2.0: remove `com.mcpunity.core`, then add `https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core`. Do not keep both, they share their asset ids. Port, access level, token and the other settings go back to their defaults once, and Claude Desktop needs the new bridge snippet.
+- To upgrade from 0.2.0: remove `com.mcpunity.core`, then add `https://github.com/Nekuzaky/ravenlink.git?path=/Packages/com.ravenlink.core`. Do not keep both, they share their asset ids. Port, access level, token and the other settings go back to their defaults once, and Claude Desktop needs **Connect** again, or the new bridge snippet.
 - Your own tools: `using McpUnity;` becomes `using RavenLink;`, and an assembly reference to `McpUnity.Editor` becomes `RavenLink.Editor`.
 - An existing file is no longer replaced unless the call passes `overwrite: true`.
 - An argument a tool does not have is refused instead of ignored.
@@ -21,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A scene tool that fails halfway is rolled back.
 
 ### Fixed
+- The message shown when the port is busy ended in a run of blank characters on Windows.
 - Object ids in a scene that was never saved were all zeros.
 - In Play Mode, creating, moving or deleting an object answered with an error although it was done.
 - Script compile errors did not reach `get_console_logs`.

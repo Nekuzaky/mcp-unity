@@ -59,6 +59,7 @@ namespace RavenLink
         static int depth;
         static string currentTool;
         static string currentTarget;
+        static GameObject currentObject;
         static string lastTool;
         static double lastEnd = -100.0;
         static volatile string lastClient;
@@ -77,6 +78,7 @@ namespace RavenLink
         public static bool Working => depth > 0 || Now - lastEnd < WorkingGrace;
         public static string Tool => depth > 0 ? currentTool : lastTool;
         public static string Target => currentTarget;
+        public static GameObject TargetObject => currentObject;
         public static double SecondsSinceLast => Now - lastEnd;
         public static bool HasHistory => lastTool != null;
         public static string LastClient => lastClient;
@@ -104,7 +106,11 @@ namespace RavenLink
         {
             Debug.Assert(!string.IsNullOrEmpty(tool), "a call has a tool name");
             Debug.Assert(depth >= 0, "call depth is never negative");
-            if (depth == 0) currentTarget = null;
+            if (depth == 0)
+            {
+                currentTarget = null;
+                currentObject = null;
+            }
             depth++;
             currentTool = tool;
         }
@@ -129,12 +135,13 @@ namespace RavenLink
         {
             Debug.Assert(depth >= 0, "call depth is never negative");
             Debug.Assert(MarkList.Count <= MaxMarks + 1, "the mark list stays bounded");
-            if (!Enabled || depth == 0 || target == null) return;
+            if (depth == 0 || target == null) return;
             var go = target as GameObject;
             if (go == null && target is Component component) go = component.gameObject;
             if (go == null || !go.scene.IsValid()) return;
 
-            if (currentTarget == null) currentTarget = go.name;
+            Remember(go);
+            if (!Enabled) return;
             var kind = KindOf(currentTool);
             var mark = FindMark(go);
             if (mark == null)
@@ -157,12 +164,20 @@ namespace RavenLink
         {
             Debug.Assert(go != null, "a ghost needs the object being removed");
             Debug.Assert(depth >= 0, "call depth is never negative");
-            if (!Enabled || depth == 0 || go == null) return;
-            if (currentTarget == null) currentTarget = go.name;
+            if (depth == 0 || go == null) return;
+            Remember(go);
+            if (!Enabled) return;
             var bounds = BoundsOf(go);
             MarkList.Add(new Mark { Tool = currentTool, Name = go.name, Start = Now, Kind = Kind.Delete, Ghost = true, GhostBounds = bounds });
             if (MarkList.Count > MaxMarks) MarkList.RemoveAt(0);
             AddTrail(bounds.center, Kind.Delete);
+        }
+
+        static void Remember(GameObject go)
+        {
+            if (currentTarget != null) return;
+            currentTarget = go.name;
+            currentObject = go;
         }
 
         static Mark FindMark(GameObject go)

@@ -6,6 +6,11 @@ using Debug = UnityEngine.Debug;
 
 namespace RavenLink
 {
+    public sealed class Exchange
+    {
+        public string Client;
+    }
+
     public sealed class McpDispatcher
     {
         readonly ToolRegistry registry;
@@ -24,7 +29,7 @@ namespace RavenLink
 
         public int ToolCount => registry.Count;
 
-        public string Handle(string body)
+        public string Handle(string body, Exchange exchange = null)
         {
             Debug.Assert(registry != null, "the dispatcher has a registry");
             Debug.Assert(main != null, "the dispatcher has a main thread bridge");
@@ -37,17 +42,17 @@ namespace RavenLink
                 var replies = new List<object>();
                 foreach (var item in batch)
                 {
-                    var reply = HandleOne(item as Dictionary<string, object>);
+                    var reply = HandleOne(item as Dictionary<string, object>, exchange);
                     if (reply != null) replies.Add(reply);
                 }
                 return replies.Count == 0 ? null : Json.Serialize(replies);
             }
 
-            var single = HandleOne(parsed as Dictionary<string, object>);
+            var single = HandleOne(parsed as Dictionary<string, object>, exchange);
             return single == null ? null : Json.Serialize(single);
         }
 
-        Dictionary<string, object> HandleOne(Dictionary<string, object> request)
+        Dictionary<string, object> HandleOne(Dictionary<string, object> request, Exchange exchange)
         {
             Debug.Assert(registry != null, "the dispatcher has a registry");
             Debug.Assert(main != null, "the dispatcher has a main thread bridge");
@@ -64,7 +69,7 @@ namespace RavenLink
             {
                 switch (method)
                 {
-                    case "initialize": return Success(id, Initialize(args));
+                    case "initialize": return Success(id, Initialize(args, exchange));
                     case "ping": return Success(id, new Dictionary<string, object>());
                     case "tools/list": return Success(id, ListTools());
                     case "tools/call": return CallTool(id, args);
@@ -80,7 +85,7 @@ namespace RavenLink
             }
         }
 
-        Dictionary<string, object> Initialize(Dictionary<string, object> args)
+        Dictionary<string, object> Initialize(Dictionary<string, object> args, Exchange exchange)
         {
             Debug.Assert(McpInfo.Protocols.Length > 0, "protocol versions are declared");
             Debug.Assert(registry != null, "the dispatcher has a registry");
@@ -88,6 +93,7 @@ namespace RavenLink
             {
                 var clientVersion = client.TryGetValue("version", out var ver) ? " " + ver : string.Empty;
                 OnClient?.Invoke(Convert.ToString(clientName) + clientVersion);
+                if (exchange != null) exchange.Client = Convert.ToString(clientName);
             }
             var requested = args != null && args.TryGetValue("protocolVersion", out var v) ? v as string : null;
             var version = requested != null && McpInfo.Protocols.Contains(requested) ? requested : McpInfo.Protocols[0];
@@ -144,7 +150,9 @@ namespace RavenLink
                 Ok = ok,
                 Note = note,
                 Arguments = arguments == null ? string.Empty : Json.Serialize(arguments),
-                Access = level
+                Access = level,
+                Target = result.Target ?? Hint(arguments),
+                Subject = result.Subject
             });
 
             return Success(id, new Dictionary<string, object>
@@ -211,7 +219,10 @@ namespace RavenLink
             AiActivity.Begin(tool.Name);
             try
             {
-                return Finish(tool, Wrap(tool.Handler(toolArgs)), reviewed);
+                var result = Finish(tool, Wrap(tool.Handler(toolArgs)), reviewed);
+                result.Target = AiActivity.Target;
+                result.Subject = AiActivity.TargetObject;
+                return result;
             }
             catch (Exception)
             {
@@ -233,6 +244,14 @@ namespace RavenLink
             if (tool.Undoable && UnityEngine.Application.isPlaying) result.AddText("Play Mode is running: this change is lost when Play Mode stops.");
             Debug.Assert(!McpReview.Recording, "recording stops with the call");
             return result;
+        }
+
+        static string Hint(Dictionary<string, object> arguments)
+        {
+            if (arguments == null) return null;
+            foreach (var key in new[] { "target", "name", "path" })
+                if (arguments.TryGetValue(key, out var value) && value is string text && text.Length > 0) return text;
+            return null;
         }
 
         static ToolResult Wrap(object raw)

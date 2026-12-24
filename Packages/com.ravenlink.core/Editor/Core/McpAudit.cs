@@ -17,6 +17,8 @@ namespace RavenLink
         public string Note;
         public string Arguments;
         public AccessLevel Access;
+        public string Target;
+        public UnityEngine.Object Subject;
     }
 
 #if UNITY_6000_7_OR_NEWER

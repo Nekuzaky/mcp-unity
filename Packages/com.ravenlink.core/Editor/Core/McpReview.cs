@@ -66,6 +66,8 @@ namespace RavenLink
         public static bool Playing => EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode;
         public static bool Recording { get; private set; }
         public static bool Pending => count > 0;
+        public static int PendingCount => count;
+        public static int Revision { get; private set; }
         public static IReadOnlyList<ReviewChange> Changes => Listed(ReviewState.instance);
         public static string LastDecision => SessionState.GetString(DecisionKey, string.Empty);
 
@@ -85,6 +87,7 @@ namespace RavenLink
                 foreach (var change in state.Changes.Where(c => c.Kind == ReviewKind.Changed && !c.Unlisted && c.Target != null))
                     change.Reverted = Signature(change.Target) == change.Original;
             count = Listed(state).Count;
+            Revision++;
         }
 
         public static void Created(GameObject go)

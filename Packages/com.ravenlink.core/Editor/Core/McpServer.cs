@@ -45,6 +45,8 @@ namespace RavenLink
         public DateTime StartedAt { get; private set; }
         public string LastError { get; private set; }
         public string Project { get; set; } = string.Empty;
+        public string ProjectId { get; set; } = string.Empty;
+        public ClientBook Clients { get; } = new ClientBook();
         public int RequestCount;
 
         public static ToolRegistry Registry { get; private set; }
@@ -94,10 +96,17 @@ namespace RavenLink
             }
             catch (Exception e)
             {
-                LastError = "Cannot listen on 127.0.0.1:" + port + " (" + e.Message + ")";
+                LastError = "Cannot listen on 127.0.0.1:" + port + " (" + FirstLine(e.Message) + ")";
                 McpLog.Expected("IPv4 listener", e);
                 return false;
             }
+        }
+
+        internal static string FirstLine(string text)
+        {
+            var end = 0;
+            while (end < text.Length && !char.IsControl(text[end])) end++;
+            return text.Substring(0, end).Trim();
         }
 
         void TryStartIPv6(int port)
@@ -274,6 +283,7 @@ namespace RavenLink
                 { "name", McpInfo.Name },
                 { "version", McpInfo.Version },
                 { "project", Project },
+                { "project_id", ProjectId },
                 { "tools", dispatcher.ToolCount },
                 { "ignored_errors", McpLog.IgnoredCount }
             };
@@ -311,18 +321,46 @@ namespace RavenLink
         {
             Debug.Assert(request != null && stream != null, "dispatch needs a request and a stream");
             Debug.Assert(body != null, "dispatch needs a body");
+            if (!SameProject(stream, request)) return request.KeepAlive;
             Interlocked.Increment(ref RequestCount);
             string reply;
-            try { reply = dispatcher.Handle(Encoding.UTF8.GetString(body)); }
+            var exchange = new Exchange();
+            try { reply = dispatcher.Handle(Encoding.UTF8.GetString(body), exchange); }
             catch (Exception e)
             {
                 McpLog.Warn("dispatch", e);
                 Reply(stream, 500, ErrorBody(e.Message), Json200, false);
                 return false;
             }
+            var session = Track(request, exchange);
             if (reply == null) Reply(stream, 202, string.Empty, null, request.KeepAlive);
-            else Reply(stream, 200, reply, Json200, request.KeepAlive);
+            else Reply(stream, 200, reply, Json200, request.KeepAlive, session);
             return request.KeepAlive;
+        }
+
+        bool SameProject(NetworkStream stream, HttpRequest request)
+        {
+            Debug.Assert(stream != null && request != null, "a project check needs a request");
+            Debug.Assert(ProjectId != null, "the project id is never null");
+            var wanted = McpAuth.QueryValue(request.Query, "project");
+            if (wanted == null || ProjectId.Length == 0 || string.Equals(wanted, ProjectId, StringComparison.OrdinalIgnoreCase)) return true;
+            var message = "This config belongs to another Unity project. The Editor on this port has '" + Project + "' open. " +
+                          "Open the project the config belongs to, or press Connect in the RavenLink window of this one.";
+            var error = new Dictionary<string, object> { { "code", -32001 }, { "message", message } };
+            var payload = new Dictionary<string, object> { { "jsonrpc", "2.0" }, { "id", null }, { "error", error } };
+            Reply(stream, 409, Json.Serialize(payload), Json200, request.KeepAlive);
+            return false;
+        }
+
+        string Track(HttpRequest request, Exchange exchange)
+        {
+            Debug.Assert(request != null && exchange != null, "tracking needs a request");
+            Debug.Assert(Clients != null, "the client book exists");
+            if (!string.IsNullOrEmpty(exchange.Client)) return "Mcp-Session-Id: " + Clients.Open(exchange.Client, DateTime.UtcNow);
+            request.Headers.TryGetValue("mcp-session-id", out var id);
+            request.Headers.TryGetValue("user-agent", out var agent);
+            Clients.Touch(id, agent, DateTime.UtcNow);
+            return null;
         }
 
         static string ErrorBody(string message)
@@ -424,6 +462,7 @@ namespace RavenLink
                 case 403: return "Forbidden";
                 case 404: return "Not Found";
                 case 405: return "Method Not Allowed";
+                case 409: return "Conflict";
                 case 411: return "Length Required";
                 case 413: return "Payload Too Large";
                 case 415: return "Unsupported Media Type";
